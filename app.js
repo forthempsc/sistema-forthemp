@@ -21135,10 +21135,10 @@ function _ofReciboHtml(o){
     ${o.obs_entrada?`<p class="t"><b>Relato do cliente:</b> ${esc(o.obs_entrada)}</p>`:''}
     ${avarias.length?`<p class="t"><b>Avarias na chegada:</b> ${esc(avarias.join('; '))}</p>`:''}
     <p class="st">Declaramos ter recebido o equipamento descrito acima, para avaliação técnica e elaboração de orçamento.</p>
-    <h2>Condições</h2>
-    <ul>${regras.map(r=>`<li>${r}</li>`).join('')}</ul>
-    <p class="dec">Declaro estar de acordo com as condições acima. <b>Autorizo o descarte do equipamento caso eu não aprove o orçamento e não faça a retirada em ${_ofDias(recus)}, a contar da recusa.</b></p>
+    <p class="dec">Autorizo o descarte do equipamento caso eu não aprove o orçamento e não faça a retirada em ${_ofDias(recus)}, a contar da recusa.</p>
+    <p class="ac">Estou de acordo com as condições ao pé deste recibo.</p>
     <div class="ass"><div>${o.termo_entrada_assinatura_base64?`<img src="${o.termo_entrada_assinatura_base64}" alt="">`:''}<span>Assinatura do cliente</span></div><div><span>${esc(CFG.nome||'Loja')}</span></div></div>
+    <footer><b>Condições.</b> ${regras.join(' ')}</footer>
   </section>`;
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Recibo ${esc(num)}</title><style>
   @page{size:A4;margin:8mm} *{box-sizing:border-box} body{margin:0;font-family:'Instrument Sans',Arial,sans-serif;color:#1f2023;font-size:12.5px;line-height:1.42;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -21148,8 +21148,8 @@ function _ofReciboHtml(o){
   header img{height:42px;width:42px;object-fit:contain} .emp{flex:1;display:flex;flex-direction:column} .emp b{font-size:16px} .emp span,.num span{color:#5b6470;font-size:11.5px}
   .num{text-align:right;display:flex;flex-direction:column} .num b{font-size:16px;color:${esc(CFG.cor||'#3068e8')}}
   h1{font-size:16px;margin:8px 0 5px} .g{display:grid;grid-template-columns:1fr 1fr;gap:0 18px} .l{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid #e3e7ec} .l span{color:#5b6470;min-width:74px} .l b{flex:1;font-weight:600}
-  .t{margin:6px 0 0} .st{margin:9px 0 0} h2{font-size:13px;margin:8px 0 3px} ul{margin:0;padding:0;list-style:none} li{margin-bottom:3px} .dec{margin:auto 0 0;padding-top:8px}
-  .ass{display:flex;gap:30px;padding-top:8px} .ass div{flex:1;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;min-height:40px} .ass img{max-height:36px;max-width:100%;object-fit:contain;margin:0 auto} .ass span{border-top:1px solid #1f2023;padding-top:3px;color:#5b6470;font-size:11.5px}
+  .t{margin:6px 0 0} .st{margin:9px 0 0} .dec{margin:14px 0 0;font-size:12pt;line-height:1.35;font-weight:700} .ac{margin:3px 0 0} footer{margin-top:9px;padding-top:6px;border-top:1px solid #e3e7ec;font-size:7.5pt;line-height:1.45;color:#3d444d}
+  .ass{display:flex;gap:30px;margin-top:auto;padding-top:14px} .ass div{flex:1;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;min-height:40px} .ass img{max-height:36px;max-width:100%;object-fit:contain;margin:0 auto} .ass span{border-top:1px solid #1f2023;padding-top:3px;color:#5b6470;font-size:11.5px}
   </style></head><body>${via('Via do cliente')}${via('Via da loja')}<script>window.onload=()=>{window.print();}<\/script></body></html>`;
 }
 function imprimirReciboEntrada(reparoId){
