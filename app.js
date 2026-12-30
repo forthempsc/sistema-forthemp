@@ -7585,6 +7585,7 @@ function _gerarOSdeOrcProsseguir(id){
   renderOSFotosSlots();
   setV('os-video-link',''); setV('os-obs',''); setV('os-mat',''); setV('os-tec','');
   setV('os-cli',o.cliente||''); setV('os-loc',o.local_servico||''); setV('os-cnpj',o.cnpj||'');
+  _osTelAviso();
   setV('os-loja',o.loja_id||lojaAtiva||LOJA_PADRAO_ID);
   setV('os-data',o.data_servico||''); setV('os-total',String(o.total||0));
   osSvcs=(o.servicos||[]).map(s=>({id:Date.now()+Math.random(),d:s.desc}));
@@ -7646,6 +7647,7 @@ function novaOS(){
   renderOsChecklist();
   // Limpa campos de texto (bug: dados da OS anterior ficavam no formulário)
   ['os-cli','os-loc','os-cnpj','os-obs','os-mat','os-total','os-tec'].forEach(id=>setV(id,''));
+  _osTelAviso();
   setV('os-data', _hojeLocal());
   setV('os-hora','08:00');
   osSvcs=[{id:Date.now(),d:''}]; renderOSSvcs();
@@ -8435,6 +8437,7 @@ function _abrirOSForm(o){
   osOrcId=o.orcamento_id||null;
   _osClienteSelecionado = o.cliente_id ? {id:o.cliente_id, nome:o.cliente} : null;
   setV('os-cli',o.cliente||''); setV('os-loc',o.local_servico||'');
+  _osTelAviso();
   setV('os-data',o.data_servico||''); setV('os-hora',o.hora||'08:00');
   // Técnico: auto-preencher com o usuário logado se o campo estiver vazio
   const nomeSessao=getSessao()?.nome||'';
@@ -9983,9 +9986,50 @@ function selecionarSugestaoCliOS(nome,end,cnpj,id){
   setV('os-cli',nome); if(end) setV('os-loc',end); if(cnpj) setV('os-cnpj',cnpj);
   _osClienteSelecionado = id ? {id,nome} : null;
   document.getElementById('os-cli-suggestions').style.display='none';
+  _osTelAviso();
 }
 function hideSugCliOS(){ const b=document.getElementById('os-cli-suggestions'); if(b) b.style.display='none'; }
 function _osClienteEditado(){ _osClienteSelecionado=null; }
+// ── Cliente sem WhatsApp (dez/2026) ── lembretes, relatório e pedido de avaliação
+// dependem do telefone do cadastro. Avisa na OS e deixa preencher ali; não impede salvar.
+let _osTelTimer=null;
+function _osTelAviso(){ clearTimeout(_osTelTimer); _osTelTimer=setTimeout(_osTelAvisoRender,60); }
+function _osTelCliente(){
+  const n=_normNome(gV('os-cli')), l=lsCliLer(), id=_osClienteSelecionado?.id;
+  return (id&&l.find(c=>String(c.id)===String(id)))||(n&&l.find(c=>_normNome(c.nome)===n))||null;
+}
+const _telValido=t=>{ const d=String(t||'').replace(/\D/g,''); return d.length>=10&&d.length<=13; };
+function _osTelAvisoRender(){
+  const el=document.getElementById('os-sem-tel'); if(!el) return;
+  const nome=gV('os-cli').trim(), c=_osTelCliente();
+  if(!nome||nome==='—'||!lsCliLer().length||(c&&_telValido(c.tel||c.telefone))){ el.style.display='none'; el.innerHTML=''; return; }
+  const doOrc=(todosOrc||[]).find(o=>osOrcId&&String(o.id)===String(osOrcId))?.tel_cliente||'';
+  el.innerHTML=`<div class="os-tel-tx"><b>${c?'Cliente sem WhatsApp no cadastro':'Cliente novo, ainda sem WhatsApp'}</b><small>É por ele que saem o relatório, os lembretes e o pedido de avaliação.</small></div>
+    <div class="os-tel-campo"><input type="tel" id="os-tel-novo" class="rd-field-box" aria-label="WhatsApp do cliente" placeholder="(47) 90000-0000" maxlength="20" autocomplete="off" value="${esc(doOrc)}" onkeydown="if(event.key==='Enter'){event.preventDefault();salvarTelClienteOS()}"><button type="button" class="rd-btn rd-btn-primary" id="os-tel-btn" onclick="salvarTelClienteOS()">Guardar</button></div>`;
+  el.style.display='flex';
+}
+async function salvarTelClienteOS(){
+  const tel=gV('os-tel-novo').trim(), nome=gV('os-cli').trim();
+  if(!_telValido(tel)){ toast('Confira o número: precisa do DDD.'); return; }
+  if(!dbOk||!db){ toast('Sem conexão. Tente de novo quando a internet voltar.'); return; }
+  const btn=document.getElementById('os-tel-btn'); if(btn) btn.disabled=true;
+  try{
+    const c=_osTelCliente();
+    if(c&&!String(c.id).startsWith('cli_')){
+      const r=await db.from('clientes').update({telefone:tel}).eq('id',c.id).select('id');
+      if(r.error||!r.data?.length){ console.warn('[tel cliente]',r.error?.message||'nada alterado'); toast('Não foi possível guardar o telefone.'); return; }
+      lsCliSalvar(lsCliLer().map(x=>x.id===c.id?{...x,tel}:x));
+    } else {
+      const novo=c?{...c,tel}:{id:'cli_'+Date.now(),nome,tel,end:gV('os-loc').trim(),cnpj:gV('os-cnpj').trim(),email_responsavel:'',tipo:'',portal_token:crypto.randomUUID(),loja_id:gV('os-loja')||null};
+      lsCliSalvar([novo,...lsCliLer().filter(x=>x.id!==novo.id)]);
+      const id=await salvarClienteRemoto(novo);
+      if(!id){ toast('O telefone ficou só neste aparelho e será enviado depois.'); }
+      else if(_normNome(gV('os-cli'))===_normNome(nome)) _osClienteSelecionado={id,nome};
+    }
+    toast('WhatsApp guardado no cadastro do cliente.');
+    _osTelAvisoRender();
+  } finally { if(btn) btn.disabled=false; }
+}
 
 // ──────────────────────────────────────────────────
 //  MODAL BUSCA CLIENTE
@@ -10062,6 +10106,7 @@ function selecionarCliModal(nome, end, tel, cnpj, id){
     if(end) setV('os-loc', end);
     if(cnpj) setV('os-cnpj', cnpj);
     _osClienteSelecionado = id ? {id, nome} : null;
+    _osTelAviso();
   } else if(_buscaCliCtx === 'vis'){
     setV('vis-cli', nome);
     if(end) setV('vis-loc', end);
