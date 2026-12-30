@@ -21120,7 +21120,7 @@ function _ofReciboHtml(o){
     '<b>Avaliação:</b> nossa equipe técnica vai examinar o equipamento e entrar em contato com o orçamento.',
     '<b>Sua autorização:</b> nenhum conserto é feito sem a sua aprovação.',
     `<b>Se você aprovar:</b> fazemos o serviço e avisamos quando estiver pronto. A partir do aviso, você tem <b>${_ofDias(aprov)}</b> para retirar.`,
-    `<b>Se você não aprovar:</b> devolvemos o equipamento sem o conserto. A partir da sua resposta, você tem <b>${_ofDias(recus)}</b> para retirar.`,
+    `<b>Se você não aprovar:</b> devolvemos o equipamento sem o conserto. A partir da sua resposta, você tem <b>${_ofDias(recus)}</b> para retirar. <b>Depois desse prazo, o equipamento não retirado será encaminhado para descarte.</b>`,
     '<b>Na retirada:</b> traga este recibo ou um documento com foto.'
   ];
   if((CFG.of_recibo_obs||'').trim()) regras.push(esc(CFG.of_recibo_obs.trim()).replace(/\n/g,'<br>'));
@@ -21137,7 +21137,7 @@ function _ofReciboHtml(o){
     <p class="st">Recebemos seu equipamento para avaliação. Guarde este recibo: ele comprova que o equipamento está conosco.</p>
     <h2>Próximos passos</h2>
     <ul>${regras.map(r=>`<li>${r}</li>`).join('')}</ul>
-    <p class="dec">Confirmo os dados acima e estou ciente dos prazos de retirada.</p>
+    <p class="dec">Confirmo os dados acima e estou de acordo com os prazos. <b>Se eu não aprovar o orçamento e não retirar o equipamento em ${_ofDias(recus)}, autorizo o descarte.</b></p>
     <div class="ass"><div>${o.termo_entrada_assinatura_base64?`<img src="${o.termo_entrada_assinatura_base64}" alt="">`:''}<span>Assinatura do cliente</span></div><div><span>${esc(CFG.nome||'Loja')}</span></div></div>
   </section>`;
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Recibo ${esc(num)}</title><style>
