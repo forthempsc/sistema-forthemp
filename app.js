@@ -1146,8 +1146,8 @@ function voltarParaPin(){
 //  CFG — configurações da empresa (white-label)
 // ══════════════════════════════════════════════════
 const CFG_DEF = {
-  nome:'Minha Empresa', sub:'Serviços', tel:'', whatsapp:'', cidades:'',
-  tagline:'', cor:'#C45E0A', cor2:'#2B3244', logoB64:'', segmento:'geral',
+  nome:'Forthemp', sub:'Aquecedores e Equipamentos para Piscina', tel:'', whatsapp:'', cidades:'',
+  tagline:'Sua piscina aquecida o ano todo', cor:'#3068e8', cor2:'#1f2023', logoB64:'icons/icon-192.png', segmento:'geral',
   svcs:['Serviço 1','Serviço 2','Serviço 3'], pin:'1234',
   tecnicos:['Eldecir','Bruno'],
   notif_visita: 'Olá, {nome}! 👋\n\nLembramos que amanhã teremos nossa visita técnica agendada.\n\n⏰ Horário: {hora}\n👤 Técnico: {tecnico}\n🔧 Serviço: {servico}\n\nQualquer dúvida estamos à disposição!\n\n*{empresa}*\n📞 {tel_empresa}',
@@ -1718,14 +1718,14 @@ function renderLojasBrandingUI(){
       <div class="row">
         <div class="fl"><label>Cor principal</label>
           <div class="color-row">
-            <input type="color" id="loja-cfg-cor-${loja.id}" value="${ec.cor||CFG.cor||'#C45E0A'}">
-            <input type="text" value="${ec.cor||CFG.cor||'#C45E0A'}" oninput="document.getElementById('loja-cfg-cor-${loja.id}').value=this.value" placeholder="#C45E0A">
+            <input type="color" id="loja-cfg-cor-${loja.id}" value="${ec.cor||CFG.cor||'#3068e8'}">
+            <input type="text" value="${ec.cor||CFG.cor||'#3068e8'}" oninput="document.getElementById('loja-cfg-cor-${loja.id}').value=this.value" placeholder="#3068e8">
           </div>
         </div>
         <div class="fl"><label>Cor secundária</label>
           <div class="color-row">
-            <input type="color" id="loja-cfg-cor2-${loja.id}" value="${ec.cor2||CFG.cor2||'#2B3244'}">
-            <input type="text" value="${ec.cor2||CFG.cor2||'#2B3244'}" oninput="document.getElementById('loja-cfg-cor2-${loja.id}').value=this.value" placeholder="#2B3244">
+            <input type="color" id="loja-cfg-cor2-${loja.id}" value="${ec.cor2||CFG.cor2||'#1f2023'}">
+            <input type="text" value="${ec.cor2||CFG.cor2||'#1f2023'}" oninput="document.getElementById('loja-cfg-cor2-${loja.id}').value=this.value" placeholder="#1f2023">
           </div>
         </div>
       </div>
@@ -1882,6 +1882,18 @@ function _criarClienteDB(url,key){
   return db;
 }
 // Cadastro ativo de quem está logado (null = sem cadastro ou desativado)
+// O banco entrega no máximo 1000 linhas por consulta. Lista grande (movimentos de
+// estoque, orçamentos) vem em páginas; sem isto o saldo do estoque sairia errado.
+// `montar` devolve a consulta já ordenada; o desempate por id evita pular linha.
+async function _buscarTudo(montar){
+  let tudo=[];
+  for(let de=0;;de+=1000){
+    const {data,error}=await montar().order('id',{ascending:true}).range(de,de+999);
+    if(error) return {data:null,error};
+    tudo=tudo.concat(data||[]);
+    if(!data||data.length<1000) return {data:tudo,error:null};
+  }
+}
 async function _meuCadastro(uid){
   const {data,error}=await db.from('usuarios').select('*').eq('auth_id',uid).eq('ativo',true).limit(1);
   if(error) throw error;
@@ -1980,7 +1992,7 @@ function go(p){
   if(_tecnico && !pagesTecnico.includes(p)) { toast('Você não tem acesso a essa área.'); return; }
   if(!_gestor && !_vendas && !_tecnico &&
      ['form','history','insights','empresa','usuarios','produtividade'].includes(p)){
-    toast('⚠️ Acesso restrito ao Gestor'); return;
+    if(getSessao()) toast('⚠️ Acesso restrito ao Gestor'); return;
   }
   // Histórico de navegação (para o botão "← Voltar")
   const _atual = document.querySelector('.page.on')?.id?.replace('page-','');
@@ -2574,7 +2586,7 @@ async function loadRecebimentos(){
   todosReceb = lsRecebLer();
   if(dbOk&&db){
     try{
-      const {data}=await db.from('recebimentos').select('*').order('vencimento',{ascending:true}).limit(3000);
+      const {data}=await _buscarTudo(()=>db.from('recebimentos').select('*').order('vencimento',{ascending:true}));
       if(data){
         const ids=new Set(data.map(r=>r.id));
         todosReceb=[...data, ...todosReceb.filter(r=>!ids.has(r.id))];
@@ -5088,7 +5100,7 @@ async function loadHist(){
   // 2. Se BD disponível: sincroniza em background e atualiza a view
   if(dbOk&&db){
     try{
-      const {data,error}=await db.from('orcamentos').select('*').order('data_criacao',{ascending:false});
+      const {data,error}=await _buscarTudo(()=>db.from('orcamentos').select('*').order('data_criacao',{ascending:false}));
       if(error) throw error;
       let remoto=data;
       // Respeita tombstones: orçamento apagado não volta. Se o delete anterior
@@ -6634,7 +6646,7 @@ function renderGraficoDash(){
   });
 
   if(_dashChart){ try{_dashChart.destroy();}catch(e){} _dashChart=null; }
-  const cor=getComputedStyle(document.documentElement).getPropertyValue('--c1').trim()||'#C45E0A';
+  const cor=getComputedStyle(document.documentElement).getPropertyValue('--c1').trim()||'#3068e8';
   // Barras mais finas quando há muitos meses
   const muitosMeses=meses.length>12;
 
@@ -7653,7 +7665,7 @@ async function loadOSHist(){
   const body=document.getElementById('osh-body');
   if(body && !todosOS.length) body.innerHTML='<div class="load"><div class="spin"></div> Carregando…</div>';
   try{
-    const {data,error}=await db.from('ordens_servico').select('*').order('data_criacao',{ascending:false});
+    const {data,error}=await _buscarTudo(()=>db.from('ordens_servico').select('*').order('data_criacao',{ascending:false}));
     if(error) throw error;
     let remoto=data||[];
     // Respeita tombstones: OS apagada não volta. Se o delete anterior falhou
@@ -16173,7 +16185,7 @@ function gerarDossieAssembleia(id){
   const css=`
     body{margin:0;padding:80px 20px 40px;background:#f3f4f6;font-family:Inter,-apple-system,sans-serif;color:#111827}
     .ds{max-width:794px;margin:0 auto;background:#fff;border-radius:8px;box-shadow:0 4px 24px rgba(0,0,0,.15);overflow:hidden}
-    .ds-hd{background:${LC.cor||'#C45E0A'};color:#fff;padding:26px 32px}
+    .ds-hd{background:${LC.cor||'#3068e8'};color:#fff;padding:26px 32px}
     .ds-hd h1{margin:0 0 4px;font-size:21px;font-weight:800}
     .ds-hd .ds-sub{font-size:13px;opacity:.9}
     .ds-bd{padding:28px 32px}
@@ -16186,7 +16198,7 @@ function gerarDossieAssembleia(id){
     .ds-kpi-v{font-size:26px;font-weight:800;line-height:1}
     .ds-kpi.c .ds-kpi-v{color:#b91c1c}.ds-kpi.a .ds-kpi-v{color:#b45309}
     .ds-kpi-l{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#4b5563;margin-top:5px}
-    .ds-sec-t{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:${LC.cor||'#C45E0A'};border-bottom:2px solid #f3f4f6;padding-bottom:7px;margin:26px 0 14px}
+    .ds-sec-t{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:${LC.cor||'#3068e8'};border-bottom:2px solid #f3f4f6;padding-bottom:7px;margin:26px 0 14px}
     .ds-item{border:1.5px solid #e5e7eb;border-radius:10px;padding:16px 18px;margin-bottom:14px;page-break-inside:avoid}
     .ds-crit{border-left:4px solid #ef4444}
     .ds-item-hd{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
@@ -16203,7 +16215,7 @@ function gerarDossieAssembleia(id){
     .ds-tb th{background:#f9fafb;text-align:left;padding:8px 10px;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:#6b7280;border-bottom:1.5px solid #e5e7eb}
     .ds-tb td{padding:8px 10px;border-bottom:1px solid #f3f4f6;vertical-align:top}
     .ds-ft{background:#f9fafb;padding:18px 32px;font-size:11px;color:#6b7280;border-top:1.5px solid #e5e7eb}
-    #dl{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:${LC.cor||'#C45E0A'};color:#fff;border:none;border-radius:10px;padding:12px 28px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.2);z-index:99;font-family:Inter,sans-serif}
+    #dl{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:${LC.cor||'#3068e8'};color:#fff;border:none;border-radius:10px;padding:12px 28px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.2);z-index:99;font-family:Inter,sans-serif}
     @media print{#dl{display:none!important}body{padding:0;background:#fff}.ds{box-shadow:none;border-radius:0;max-width:none}}`;
 
   const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
@@ -16471,8 +16483,8 @@ function preencherRelatorioVistoria(vis){
   pdoc.classList.add('print-active');
 
   const LC = getLojaConfig(vis.loja_id);
-  const cor  = LC.cor  || getComputedStyle(document.documentElement).getPropertyValue('--c1').trim()||'#C45E0A';
-  const cor2 = LC.cor2 || getComputedStyle(document.documentElement).getPropertyValue('--c2').trim()||'#2B3244';
+  const cor  = LC.cor  || getComputedStyle(document.documentElement).getPropertyValue('--c1').trim()||'#3068e8';
+  const cor2 = LC.cor2 || getComputedStyle(document.documentElement).getPropertyValue('--c2').trim()||'#1f2023';
 
   // Header branding
   const hdr = document.getElementById('pd-header-vis');
@@ -17038,8 +17050,8 @@ async function loadEstoque(){
   if(dbOk&&db){
     try{
       const [{data:prods,error:e1},{data:movs,error:e2},{data:fornecs},{data:ocs}] = await Promise.all([
-        db.from('produtos').select('*').order('nome',{ascending:true}),
-        db.from('estoque_movimentos').select('*').order('data',{ascending:false}).limit(5000),
+        _buscarTudo(()=>db.from('produtos').select('*').order('nome',{ascending:true})),
+        _buscarTudo(()=>db.from('estoque_movimentos').select('*').order('data',{ascending:false})),
         db.from('fornecedores').select('*').order('nome',{ascending:true}),
         db.from('ordens_compra').select('*').order('data_criacao',{ascending:false}).limit(200)
       ]);
