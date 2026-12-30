@@ -21118,10 +21118,9 @@ function _ofReciboHtml(o){
   const avarias=_ofChecklistParaTipo(o.eq_tipo).filter(it=>itens[it.id]?.status==='avaria').map(it=>it.label+(itens[it.id].obs?' ('+itens[it.id].obs+')':''));
   const aprov=_ofPrazo(CFG.of_prazo_aprovado,30), recus=_ofPrazo(CFG.of_prazo_recusado,30);
   const regras=[
-    ['Avaliação','O equipamento será examinado por nossa equipe técnica, e o orçamento será comunicado ao cliente.'],
-    ['Autorização','Nenhum serviço será executado sem a prévia aprovação do cliente.'],
-    ['Orçamento aprovado',`Concluído o serviço, o cliente será avisado e terá ${_ofDias(aprov)}, a contar do aviso, para a retirada.`],
-    ['Orçamento não aprovado',`O equipamento será devolvido sem o conserto, e o cliente terá ${_ofDias(recus)}, a contar da recusa, para a retirada. <b>Findo esse prazo, o equipamento não retirado será encaminhado para descarte.</b>`],
+    ['Autorização','Nenhum serviço será executado sem a prévia aprovação do orçamento pelo cliente.'],
+    ['Orçamento aprovado',`Retirada em até ${_ofDias(aprov)}, a contar do aviso de conclusão do serviço.`],
+    ['Orçamento não aprovado',`Devolução sem o conserto. Retirada em até ${_ofDias(recus)}, a contar da recusa. <b>Findo esse prazo, o equipamento será descartado.</b>`],
     ['Retirada','Mediante a apresentação deste recibo ou de documento com foto.']
   ];
   if((CFG.of_recibo_obs||'').trim()) regras.push(['Observação',esc(CFG.of_recibo_obs.trim()).replace(/\n/g,'<br>')]);
@@ -21137,7 +21136,7 @@ function _ofReciboHtml(o){
     ${avarias.length?`<p class="t"><b>Avarias na chegada:</b> ${esc(avarias.join('; '))}</p>`:''}
     <p class="st">Declaramos ter recebido o equipamento descrito acima, para avaliação técnica e elaboração de orçamento.</p>
     <div class="cond"><h2>Condições gerais</h2><dl>${regras.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl></div>
-    <p class="dec">Estou de acordo com as condições gerais e autorizo o descarte do equipamento caso eu não aprove o orçamento e não faça a retirada em ${_ofDias(recus)}, a contar da recusa.</p>
+    <p class="dec">Estou de acordo com as condições gerais. <b>Autorizo o descarte do equipamento caso eu não aprove o orçamento e não faça a retirada em até ${_ofDias(recus)}, a contar da recusa.</b></p>
     <div class="ass"><div>${o.termo_entrada_assinatura_base64?`<img src="${o.termo_entrada_assinatura_base64}" alt="">`:''}<span>Assinatura do cliente</span></div><div><span>${esc(CFG.nome||'Loja')}</span></div></div>
   </section>`;
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Recibo ${esc(num)}</title><style>
@@ -21148,7 +21147,7 @@ function _ofReciboHtml(o){
   header img{height:42px;width:42px;object-fit:contain} .emp{flex:1;display:flex;flex-direction:column} .emp b{font-size:16px} .emp span,.num span{color:#5b6470;font-size:11.5px}
   .num{text-align:right;display:flex;flex-direction:column} .num b{font-size:16px;color:${OFICINA_COR_IMPRESSO}}
   h1{font-size:16px;margin:8px 0 5px} .g{display:grid;grid-template-columns:1fr 1fr;gap:0 18px} .l{display:flex;gap:8px;padding:2.5px 0} .l span{color:#5b6470;min-width:74px} .l b{flex:1;font-weight:600}
-  .t{margin:6px 0 0} .st{margin:8px 0 0} .cond{margin-top:14px;font-size:8pt;line-height:1.4;color:#3d444d} .cond h2{font-size:8pt;margin:0 0 3px;color:${OFICINA_COR_IMPRESSO}} dl{margin:0;display:grid;grid-template-columns:38mm 1fr} dt,dd{margin:0;padding:1.5px 0} dt{font-weight:600;color:#1f2023} .dec{margin:12px 0 0;font-weight:600}
+  .t{margin:6px 0 0} .st{margin:8px 0 0} .cond{margin-top:16px;font-size:7.5pt;line-height:1.4;color:#3d444d} .cond h2{font-size:8.5pt;margin:0 0 4px;color:${OFICINA_COR_IMPRESSO}} dl{margin:0;display:grid;grid-template-columns:36mm 1fr} dt,dd{margin:0;padding:1.5px 0} dt{font-weight:600;color:#1f2023} .dec{margin:16px 0 0} .dec b{font-weight:600}
   .ass{display:flex;gap:30px;margin-top:auto;padding-top:14px} .ass div{flex:1;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;min-height:40px} .ass img{max-height:36px;max-width:100%;object-fit:contain;margin:0 auto} .ass span{border-top:1px solid #1f2023;padding-top:3px;color:#5b6470;font-size:11.5px}
   </style></head><body>${via('Via do cliente')}${via('Via da loja')}<script>window.onload=()=>{window.print();}<\/script></body></html>`;
 }
