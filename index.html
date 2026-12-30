@@ -362,6 +362,10 @@
         <svg class="sicon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c0-3.3 3.6-5 8-5s8 1.7 8 5M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8"></path></svg>
         <span class="slabel">Clientes</span>
       </button>
+      <button class="snb" id="snb-arquivos" onclick="go('arquivos')">
+        <svg class="sicon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3zM3 11h18"></path></svg>
+        <span class="slabel">Arquivos</span>
+      </button>
       <button class="snb" id="snb-equipamentos" onclick="go('equipamentos')">
         <svg class="sicon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M12 2v3M12 19v3M4 12H2M22 12h-2M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"></path></svg>
         <span class="slabel">Equipamentos</span>
@@ -2385,6 +2389,31 @@
 </div>
 
 <!-- ══ PAGE: PRODUTIVIDADE ══ -->
+<div class="page" id="page-arquivos">
+  <div class="wrap">
+    <button class="btn-voltar" onclick="voltar()">← Voltar</button>
+    <div class="novo-orc-topbar"><div>
+      <div class="novo-orc-titulo">Arquivos</div>
+      <div class="novo-orc-sub">Fotos e PDFs das vistorias, e o que a equipe guardar aqui</div>
+    </div></div>
+    <div class="rd-card" style="margin-bottom:14px">
+      <div class="rd-card-title" style="margin-bottom:12px">Guardar um arquivo</div>
+      <div class="arq-form">
+        <div class="rd-field"><label class="rd-field-lbl" for="arq-categoria">Tipo</label><select id="arq-categoria" class="rd-field-box"><option value="vistoria">Vistoria</option><option value="manual">Manual</option><option value="contrato">Contrato</option><option value="nota">Nota ou recibo</option><option value="outro">Outro</option></select></div>
+        <div class="rd-field"><label class="rd-field-lbl" for="arq-cliente">Cliente (opcional)</label><input type="text" id="arq-cliente" class="rd-field-box" maxlength="120" autocomplete="off"></div>
+        <button type="button" class="rd-btn rd-btn-primary" id="arq-btn" onclick="escolherArquivos()">Escolher e enviar</button>
+      </div>
+      <input type="file" id="arq-input" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.csv" onchange="enviarArquivos(this)">
+      <div class="rd-card-sub" style="margin-top:10px">PDF, foto, Word ou Excel, até 25 MB cada.</div>
+    </div>
+    <div class="rd-card">
+      <input type="search" id="arq-busca" class="rd-field-box hsrch" placeholder="Buscar por nome ou cliente" aria-label="Buscar arquivos" oninput="_arqVer=40;renderArquivos()">
+      <div id="arq-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0"></div>
+      <div id="arq-lista"></div>
+    </div>
+  </div>
+</div>
+
 <div class="page" id="page-produtividade">
   <div class="wrap">
     <button class="btn-voltar" onclick="voltar()">← Voltar</button>

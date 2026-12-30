@@ -130,6 +130,7 @@ function aplicarPermissoesPerfil(){
     'snb-minhas-os'    : tecnico,
     'snb-equipamentos' : gestor,
     'snb-visitas'      : gestor||tecnico,
+    'snb-arquivos'     : gestor||tecnico||vendas,
     'snb-recebiveis'   : gestor,
     'snb-despesas'     : gestor,
     'snb-estoque'      : gestor,
@@ -1988,8 +1989,8 @@ function go(p){
   // guardrail de go() nenhum — virou página de verdade, então precisa
   // aparecer aqui pros 2 perfis que já tinham o atalho na sidebar
   // (snbRules: gestor||vendas||tecnico).
-  const pagesVendas  = ['form','history','clientes','agendamentos','os','venda-balcao','oficina','oficina-recepcao','reparo'];
-  const pagesTecnico = ['minhas-os','visitas','os','venda-balcao','oficina','oficina-recepcao','reparo']; // 'os' para abrir/preencher a OS atribuída
+  const pagesVendas  = ['arquivos','form','history','clientes','agendamentos','os','venda-balcao','oficina','oficina-recepcao','reparo'];
+  const pagesTecnico = ['arquivos','minhas-os','visitas','os','venda-balcao','oficina','oficina-recepcao','reparo']; // 'os' para abrir/preencher a OS atribuída
   if(_vendas  && !pagesVendas.includes(p))  { toast('Você não tem acesso a essa área.'); return; }
   if(_tecnico && !pagesTecnico.includes(p)) { toast('Você não tem acesso a essa área.'); return; }
   if(!_gestor && !_vendas && !_tecnico &&
@@ -2093,6 +2094,7 @@ function go(p){
     if(typeof loadVendasBalcao==='function') loadVendasBalcao();
   }
   if(p==='empresa') preencherFormEmpresa();
+  if(p==='arquivos') loadArquivos();
   if(p==='equipamentos'){ loadEquipamentos(); if(typeof loadPiscinas==='function') loadPiscinas(); setTimeout(renderEqImport,400); }
   if(p==='agendamentos'){ loadAgendamentos(); populaTecSelects(); initCal(); renderCal(); }
   if(p==='identidade') loadIdentidade();
@@ -16803,6 +16805,92 @@ function initEmailJS(){
 // Gera o PDF da vistoria e sobe no Storage; retorna a URL pública (ou null em falha).
 // Resiliente: qualquer erro (bucket/policy faltando, html2pdf, rede) → null, e o
 // e-mail segue só com o texto. Nunca lança.
+// ── ARQUIVOS (dez/2026) ── fotos e PDFs das vistorias + o que a equipe guardar.
+// PDF e envio manual vêm da tabela `arquivos`; as fotos são lidas da própria
+// vistoria, para nunca haver duas listas divergentes. A pasta `arquivos` é
+// fechada: abre só por link temporário, para quem está logado.
+let _arqLista=[], _arqFiltro='todos', _arqVer=40;
+const ARQ_CATEGORIAS={vistoria:'Vistoria',manual:'Manual',contrato:'Contrato',nota:'Nota ou recibo',outro:'Outro'};
+const ARQ_TIPOS={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',csv:'text/csv'};
+function _arqTam(b){ b=+b||0; return !b?'':b>=1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(b/1024))+' KB'; }
+async function loadArquivos(){
+  const el=document.getElementById('arq-lista'); if(!el) return;
+  if(!dbOk||!db){ el.innerHTML='<div class="rd-empty"><div class="rd-empty-title">Sem conexão</div><div class="rd-empty-sub">Os arquivos aparecem quando a internet voltar.</div></div>'; return; }
+  if(!_arqLista.length) el.innerHTML='<div class="load"><div class="spin"></div> Carregando…</div>';
+  const [a,v]=await Promise.all([
+    _buscarTudo(()=>db.from('arquivos').select('*').order('data_criacao',{ascending:false})),
+    _buscarTudo(()=>db.from('vistorias').select('id,cliente,local,data,tecnico,equipamentos').order('data',{ascending:false}))
+  ]);
+  if(a.error||v.error){ console.warn('[arquivos]',(a.error||v.error).message); el.innerHTML='<div class="rd-empty"><div class="rd-empty-title">Não foi possível carregar</div><div class="rd-empty-sub">Saia da tela e abra de novo.</div></div>'; return; }
+  const itens=(a.data||[]).map(x=>({...x,quando:x.data_criacao}));
+  (v.data||[]).forEach(vi=>{
+    let eq=vi.equipamentos; if(typeof eq==='string'){ try{ eq=JSON.parse(eq||'[]'); }catch(e){ eq=[]; } }
+    const fotos=(Array.isArray(eq)?eq:[]).flatMap(e=>(e.fotos||[]).filter(f=>/^https:/.test(f||'')));
+    if(fotos.length) itens.push({id:'fotos_'+vi.id,fotos,nome:`Fotos da vistoria ${_dataBR(vi.data||'')}`,categoria:'vistoria',cliente:vi.cliente,quando:(vi.data||'')+'T12:00:00'});
+  });
+  _arqLista=itens.sort((x,y)=>String(y.quando||'').localeCompare(String(x.quando||'')));
+  renderArquivos();
+}
+function _arqFiltrar(k){ _arqFiltro=k; _arqVer=40; renderArquivos(); }
+function renderArquivos(){
+  const el=document.getElementById('arq-lista'); if(!el) return;
+  const q=_normNome(gV('arq-busca')), ehFoto=x=>!!x.fotos||/^image\//.test(x.tipo||''), ehPdf=x=>x.tipo==='application/pdf';
+  const base=_arqLista.filter(x=>!q||_normNome([x.nome,x.cliente,ARQ_CATEGORIAS[x.categoria]].join(' ')).includes(q));
+  const F={todos:['Todos',()=>true],fotos:['Fotos',ehFoto],pdf:['PDFs',ehPdf],outros:['Outros',x=>!ehFoto(x)&&!ehPdf(x)]};
+  document.getElementById('arq-chips').innerHTML=Object.entries(F).map(([k,[r,f]])=>`<button type="button" class="rd-chip${_arqFiltro===k?' on':''}" onclick="_arqFiltrar('${k}')">${r} ${base.filter(f).length}</button>`).join('');
+  const lista=base.filter(F[_arqFiltro][1]);
+  if(!lista.length){ el.innerHTML=`<div class="rd-empty"><div class="rd-empty-title">${q||_arqFiltro!=='todos'?'Nada encontrado':'Nenhum arquivo ainda'}</div><div class="rd-empty-sub">${q||_arqFiltro!=='todos'?'Tente outro nome ou filtro.':'As fotos e os PDFs das vistorias aparecem aqui sozinhos.'}</div></div>`; return; }
+  el.innerHTML=lista.slice(0,_arqVer).map(x=>{
+    const capa=x.fotos?`<img src="${esc(x.fotos[0])}" alt="" loading="lazy">`:`<span>${esc((String(x.nome||'').split('.').pop()||'').slice(0,4).toUpperCase())}</span>`;
+    const sub=[x.cliente,x.fotos?x.fotos.length+(x.fotos.length===1?' foto':' fotos'):ARQ_CATEGORIAS[x.categoria],_arqTam(x.tamanho),x.quando?_dataBR(String(x.quando).slice(0,10)):'',x.enviado_por&&x.pasta==='arquivos'?'enviado por '+x.enviado_por:''].filter(Boolean).join(' · ');
+    return `<div class="arq-item"><button type="button" class="arq-abrir" onclick="abrirArquivo('${esc(x.id)}')"><span class="arq-capa">${capa}</span><span class="arq-tx"><b>${esc(x.nome)}</b><small>${esc(sub)}</small></span></button>${x.pasta==='arquivos'&&eGestor()?`<button type="button" class="rd-btn rd-btn-danger-text rd-btn-sm" onclick="excluirArquivo('${esc(x.id)}')">Excluir</button>`:''}</div>`;
+  }).join('')+(lista.length>_arqVer?`<button type="button" class="rd-btn rd-btn-secondary" style="margin:12px auto 0;display:block" onclick="_arqVer+=40;renderArquivos()">Mostrar mais (${lista.length-_arqVer})</button>`:'');
+}
+async function abrirArquivo(id){
+  const x=_arqLista.find(a=>String(a.id)===id); if(!x) return;
+  if(x.fotos){
+    const m=document.createElement('div'); m.className='rd-modal-bg on'; m.id='arq-fotos';
+    m.innerHTML=`<div class="rd-modal rd-modal-wide"><div class="rd-modal-grip"></div><h3>${esc(x.nome)}</h3><p class="rd-modal-sub">${esc(x.cliente||'')}</p><div class="arq-grade">${x.fotos.map((f,i)=>`<a href="${esc(f)}" target="_blank" rel="noopener"><img src="${esc(f)}" alt="Foto ${i+1}" loading="lazy"></a>`).join('')}</div><div class="rd-modal-acts"><button type="button" class="rd-modal-btn rd-modal-btn-nao" onclick="document.getElementById('arq-fotos').remove()">Fechar</button></div></div>`;
+    m.addEventListener('click',e=>{ if(e.target===m) m.remove(); }); document.body.appendChild(m); return;
+  }
+  const w=window.open('','_blank'); // abre no clique; o endereço chega depois, senão o navegador bloqueia
+  const {data,error}=await db.storage.from(x.pasta).createSignedUrl(x.caminho,300);
+  if(error||!data?.signedUrl){ if(w) w.close(); toast('Não foi possível abrir este arquivo.'); return; }
+  if(w){ w.opener=null; w.location.href=data.signedUrl; } else location.href=data.signedUrl;
+}
+function escolherArquivos(){ document.getElementById('arq-input').click(); }
+async function enviarArquivos(input){
+  const fs=[...(input.files||[])]; input.value=''; if(!fs.length) return;
+  if(!dbOk||!db){ toast('Sem conexão. Tente de novo quando a internet voltar.'); return; }
+  const btn=document.getElementById('arq-btn'), cliente=gV('arq-cliente').trim()||null, categoria=gV('arq-categoria')||'outro'; const falhas=[]; let ok=0;
+  btn.disabled=true;
+  for(const f of fs){
+    btn.textContent=`Enviando ${ok+falhas.length+1} de ${fs.length}…`;
+    const ext=(f.name.split('.').pop()||'').toLowerCase(), tipo=ARQ_TIPOS[ext];
+    if(!tipo){ falhas.push(f.name+': tipo não aceito'); continue; }
+    if(f.size>26214400){ falhas.push(f.name+': passa de 25 MB'); continue; }
+    const caminho=new Date().toISOString().slice(0,7)+'/'+crypto.randomUUID()+'.'+ext;
+    const up=await db.storage.from('arquivos').upload(caminho,f,{contentType:tipo});
+    if(up.error){ console.warn('[arquivo]',up.error.message); falhas.push(f.name+': não foi enviado'); continue; }
+    const r=await db.from('arquivos').insert({pasta:'arquivos',caminho,nome:f.name.slice(0,160),categoria,cliente,tamanho:f.size,tipo,enviado_por:getSessao()?.nome||''});
+    if(r.error){ console.warn('[arquivo]',r.error.message); falhas.push(f.name+': não foi registrado'); continue; }
+    ok++;
+  }
+  btn.disabled=false; btn.textContent='Escolher e enviar';
+  if(ok) toast(ok===1?'Arquivo guardado.':ok+' arquivos guardados.');
+  if(falhas.length) toast(falhas.join('\n'),{titulo:'Alguns arquivos não foram enviados',ms:9000});
+  await loadArquivos();
+}
+function excluirArquivo(id){
+  const x=_arqLista.find(a=>String(a.id)===id); if(!x) return;
+  confirmar({titulo:'Excluir arquivo', msg:`"${x.nome}" será apagado. Não dá para desfazer.`, destrutivo:true, labelSim:'Excluir', onSim:async()=>{
+    const s=await db.storage.from('arquivos').remove([x.caminho]);
+    const r=s.error?s:await db.from('arquivos').delete().eq('id',x.id);
+    if(r.error){ console.warn('[arquivo]',r.error.message); toast('Não foi possível excluir.'); return; }
+    logAcao('arquivo_excluido',x.nome); toast('Arquivo excluído.'); await loadArquivos();
+  }});
+}
+
 let _pdfStorageOk = null; // null=desconhecido, true=bucket ok, false=bucket/policy faltando (não gerar PDF à toa)
 async function gerarEUploadPDFVistoria(vis){
   if(typeof html2pdf === 'undefined'){ try{ await _carregarLib('libs/html2pdf.bundle.min.js'); }catch(e){ console.warn('[html2pdf]',e?.message||e); } }
@@ -16838,6 +16926,8 @@ async function gerarEUploadPDFVistoria(vis){
       return null;
     }
     _pdfStorageOk=true;
+    // Entra na tela Arquivos (falha aqui não pode impedir o envio do PDF)
+    try{ await db.from('arquivos').upsert({pasta:'vistorias-pdf',caminho:filename,nome:`Vistoria ${_dataBR(vis.data||'')}.pdf`,categoria:'vistoria',cliente:vis.cliente||null,vistoria_id:String(vis.id||''),tamanho:blob.size,tipo:'application/pdf',enviado_por:getSessao()?.nome||''},{onConflict:'pasta,caminho'}); }catch(e){ console.warn('[arquivos pdf]',e?.message||e); }
     const { data } = db.storage.from('vistorias-pdf').getPublicUrl(filename);
     return data?.publicUrl || null;
   }catch(e){
