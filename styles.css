@@ -2264,6 +2264,13 @@
     html.sem-nota-fiscal [data-recurso="nota-fiscal"], html.sem-nota-fiscal [onclick*="abrirModalNFe"] { display:none !important; }
 
     /* Tela Arquivos */
+    .lem-form{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .lem-item{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:start;padding:14px 0;border-top:1px solid var(--line2)}
+    .lem-item:first-child{border-top:0}
+    .lem-tx{min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+    .lem-tx b{font-size:14px;font-weight:600;color:var(--c2)} .lem-tx span{font-size:13px} .lem-tx small{font-size:12px;color:var(--tx2)}
+    .lem-acoes{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+    @media(max-width:680px){ .lem-form{grid-template-columns:1fr} }
     .arq-form{display:grid;grid-template-columns:180px 1fr auto;gap:12px;align-items:end}
     .arq-item{display:flex;align-items:center;gap:10px;padding:6px 0}
     .arq-abrir{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:0;border-radius:10px;padding:6px;text-align:left;cursor:pointer;font-family:inherit;color:inherit}

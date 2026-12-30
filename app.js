@@ -131,6 +131,7 @@ function aplicarPermissoesPerfil(){
     'snb-equipamentos' : gestor,
     'snb-visitas'      : gestor||tecnico,
     'snb-arquivos'     : gestor||tecnico||vendas,
+    'snb-lembretes'    : gestor||vendas,
     'snb-recebiveis'   : gestor,
     'snb-despesas'     : gestor,
     'snb-estoque'      : gestor,
@@ -200,6 +201,7 @@ function aplicarPermissoesPerfil(){
         (typeof loadOficinaReparos==='function' && !(todosOficinaReparos||[]).length ? loadOficinaReparos() : null)
       ]).then(()=>{
         try{ renderNotificacoes(); }catch(e){ console.warn('[notif boot]', e?.message||e); }
+        _lemBuscar().then(ok=>{ if(ok&&_lemLista.length) renderNotificacoes(); }).catch(e=>console.warn('[lembretes boot]',e?.message||e));
         try{ atualizarBadgesNav(); }catch(e){ console.warn('[badges boot]', e?.message||e); }
       }).catch(e=>console.warn('[boot notif deps]', e?.message||e));
     }, 0);
@@ -1987,7 +1989,7 @@ function go(p){
   // guardrail de go() nenhum — virou página de verdade, então precisa
   // aparecer aqui pros 2 perfis que já tinham o atalho na sidebar
   // (snbRules: gestor||vendas||tecnico).
-  const pagesVendas  = ['arquivos','form','history','clientes','agendamentos','os','venda-balcao','oficina','oficina-recepcao','reparo'];
+  const pagesVendas  = ['arquivos','lembretes','form','history','clientes','agendamentos','os','venda-balcao','oficina','oficina-recepcao','reparo'];
   const pagesTecnico = ['arquivos','minhas-os','visitas','os','venda-balcao','oficina','oficina-recepcao','reparo']; // 'os' para abrir/preencher a OS atribuída
   if(_vendas  && !pagesVendas.includes(p))  { toast('Você não tem acesso a essa área.'); return; }
   if(_tecnico && !pagesTecnico.includes(p)) { toast('Você não tem acesso a essa área.'); return; }
@@ -2093,6 +2095,7 @@ function go(p){
   }
   if(p==='empresa') preencherFormEmpresa();
   if(p==='arquivos') loadArquivos();
+  if(p==='lembretes') loadLembretes();
   if(p==='equipamentos'){ loadEquipamentos(); if(typeof loadPiscinas==='function') loadPiscinas(); setTimeout(renderEqImport,400); }
   if(p==='agendamentos'){ loadAgendamentos(); populaTecSelects(); initCal(); renderCal(); }
   if(p==='identidade') loadIdentidade();
@@ -5764,6 +5767,10 @@ function _vistoriaEmAndamentoResumo(){
 }
 function _itensPainelHoje(){
   const itens=[];
+  { const l=_lemLista.filter(x=>_lemSit(x)==='avisar');
+    if(l.length) itens.push({id:'lembretes', campo:true, cor:'var(--yellow)', icone:'🔔',
+      titulo:l.length===1?`${l[0].servico}: avisar cliente`:`${l.length} clientes para lembrar`,
+      sub:l.slice(0,2).map(x=>x.cliente).join(', ')+(l.length>2?` e mais ${l.length-2}`:''), acao:'Ver', fn:"go('lembretes')"}); }
 
   // 1. Recebíveis vencidos e vencendo
   const rec=filtrarPorLoja(todosReceb||[]).filter(r=>!r.data_pagamento);
@@ -11020,7 +11027,7 @@ async function _recusarOrcPortalConfirmado(id){
 }
 
 function abrirWAPortal(){
-  let tel=(CFG.tel||'').replace(/\D/g,'');
+  let tel=(CFG.tel||'').split('/')[0].replace(/\D/g,'');
   if(!tel){ toast('⚠️ Configure o telefone da empresa nas configurações'); return; }
   if(!tel.startsWith('55')) tel='55'+tel;
   const nome=portalCliente?portalCliente.nome:'Cliente';
@@ -16801,6 +16808,111 @@ function initEmailJS(){
 // Gera o PDF da vistoria e sobe no Storage; retorna a URL pública (ou null em falha).
 // Resiliente: qualquer erro (bucket/policy faltando, html2pdf, rede) → null, e o
 // e-mail segue só com o texto. Nunca lança.
+// ── LEMBRETES (dez/2026) ── serviço que se repete (troca de areia, revisão…).
+// O aviso é para a equipe: aparece no sino e no "Hoje" 15 dias antes; o cliente é
+// avisado pelo WhatsApp com a mensagem pronta. "Feito" já agenda a próxima.
+let _lemLista=[], _lemFiltro='todos', _lemEdit=null;
+const LEM_ANTES=15;
+const LEM_PERIODO={6:'a cada 6 meses',12:'todo ano',24:'a cada 2 anos',36:'a cada 3 anos'};
+const _lemPer=m=>LEM_PERIODO[m]||`a cada ${m} meses`;
+const _lemISO=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function _lemSoma(iso,meses){ // 31/08 + 6 meses = 28/02, nunca pula para março
+  const [a,m,d]=iso.split('-').map(Number), ult=new Date(a,m-1+meses+1,0).getDate();
+  return _lemISO(new Date(a,m-1+meses,Math.min(d,ult)));
+}
+const _lemDias=x=>Math.round((new Date(x.proxima+'T12:00:00')-new Date(_lemISO(new Date())+'T12:00:00'))/86400000);
+const _lemSit=x=>_lemDias(x)>LEM_ANTES?'emdia':x.avisado_em?'avisado':'avisar';
+async function _lemBuscar(){
+  if(!dbOk||!db||!(eGestor()||getSessao()?.perfil==='vendas')) return false;
+  const r=await _buscarTudo(()=>db.from('lembretes').select('*').eq('ativo',true).order('proxima'));
+  if(r.error){ console.warn('[lembretes]',r.error.message); return false; }
+  _lemLista=r.data||[]; return true;
+}
+async function loadLembretes(){
+  const el=document.getElementById('lem-lista'); if(!el) return;
+  if(!_lemEdit&&!gV('lem-cli')) lemLimpar();
+  if(!_lemLista.length) el.innerHTML='<div class="load"><div class="spin"></div> Carregando…</div>';
+  if(!await _lemBuscar()){ el.innerHTML='<div class="rd-empty"><div class="rd-empty-title">Não foi possível carregar</div><div class="rd-empty-sub">Confira a internet e abra a tela de novo.</div></div>'; return; }
+  renderLembretes(); try{ renderNotificacoes(); }catch(e){}
+  if(!lsCliLer().length){ const c=await _buscarTudo(()=>db.from('clientes').select('id,nome,telefone').order('nome')); if(!c.error) window._lemCli=c.data; }
+  document.getElementById('lem-cli-dl').innerHTML=_lemClientes().map(c=>`<option value="${esc(c.nome)}">`).join('');
+}
+function _lemClientes(){ const l=lsCliLer(); return (l.length?l:(window._lemCli||[])).filter(c=>c&&c.nome); }
+function lemCliente(){
+  const n=_normNome(gV('lem-cli')), c=n&&_lemClientes().find(x=>_normNome(x.nome)===n), t=document.getElementById('lem-tel');
+  if(c&&(c.telefone||c.tel)&&!t.value.trim()) t.value=c.telefone||c.tel;
+  lemPrevia();
+}
+function lemPrevia(){
+  const u=gV('lem-ultima'), m=+gV('lem-meses')||12;
+  document.getElementById('lem-previa').textContent=u?`Próxima: ${_dataBR(_lemSoma(u,m))}. A equipe é avisada ${LEM_ANTES} dias antes.`:'';
+}
+function lemLimpar(){
+  _lemEdit=null;
+  ['lem-cli','lem-tel','lem-serv','lem-obs'].forEach(i=>setV(i,'')); setV('lem-ultima',_lemISO(new Date())); setV('lem-meses','12');
+  document.getElementById('lem-titulo').textContent='Novo lembrete'; document.getElementById('lem-btn').textContent='Salvar lembrete';
+  document.getElementById('lem-cancelar').style.display='none'; lemPrevia();
+}
+function editarLembrete(id){
+  const x=_lemLista.find(l=>l.id===id); if(!x) return; _lemEdit=id;
+  const s=document.getElementById('lem-meses'); if(![...s.options].some(o=>+o.value===x.meses)) s.add(new Option(_lemPer(x.meses),x.meses));
+  setV('lem-cli',x.cliente); setV('lem-tel',x.telefone||''); setV('lem-serv',x.servico); setV('lem-obs',x.obs||''); setV('lem-ultima',x.ultima); setV('lem-meses',String(x.meses));
+  document.getElementById('lem-titulo').textContent='Alterar lembrete'; document.getElementById('lem-btn').textContent='Salvar alteração';
+  document.getElementById('lem-cancelar').style.display=''; lemPrevia(); window.scrollTo({top:0,behavior:'smooth'});
+}
+async function salvarLembrete(){
+  const cliente=gV('lem-cli').trim(), servico=gV('lem-serv').trim(), ultima=gV('lem-ultima'), meses=+gV('lem-meses')||12;
+  if(!cliente||!servico||!ultima){ toast('Preencha o cliente, o serviço e a data em que foi feito.'); return; }
+  if(!dbOk||!db){ toast('Sem conexão. Tente de novo quando a internet voltar.'); return; }
+  const btn=document.getElementById('lem-btn'); btn.disabled=true;
+  try{
+    const antes=_lemLista.find(l=>l.id===_lemEdit), proxima=_lemSoma(ultima,meses);
+    const d={cliente,telefone:gV('lem-tel').trim()||null,servico,ultima,meses,proxima,obs:gV('lem-obs').trim()||null};
+    if(antes&&antes.proxima!==proxima){ d.avisado_em=null; d.avisado_por=null; }
+    const r=antes?await db.from('lembretes').update(d).eq('id',antes.id):await db.from('lembretes').insert({...d,criado_por:getSessao()?.nome||''});
+    if(r.error){ console.warn('[lembrete]',r.error.message); toast('Não foi possível salvar o lembrete.'); return; }
+    toast(`Lembrete salvo. Próxima: ${_dataBR(proxima)}.`); lemLimpar(); await loadLembretes();
+  } finally { btn.disabled=false; }
+}
+async function _lemMudar(id,d,msg){
+  if(!dbOk||!db){ toast('Sem conexão. Tente de novo quando a internet voltar.'); return; }
+  const r=await db.from('lembretes').update(d).eq('id',id);
+  if(r.error){ console.warn('[lembrete]',r.error.message); toast('Não foi possível salvar.'); return; }
+  if(msg) toast(msg); await loadLembretes();
+}
+function avisarLembrete(id){
+  const x=_lemLista.find(l=>l.id===id); if(!x) return;
+  const t=(x.telefone||'').replace(/\D/g,'');
+  if(t.length<10){ toast('Falta o telefone com DDD. Toque em Alterar para incluir.'); return; }
+  const msg=`Olá! Aqui é da ${CFG.nome||'Forthemp'}.\n\nPassando para lembrar: o serviço "${x.servico}" foi feito em ${_dataBR(x.ultima)} e o próximo está previsto para ${_dataBR(x.proxima)}.\n\nPodemos agendar?`;
+  window.open(`https://wa.me/${t.length>11?t:'55'+t}?text=${encodeURIComponent(msg)}`,'_blank');
+  _lemMudar(id,{avisado_em:_lemISO(new Date()),avisado_por:getSessao()?.nome||''});
+}
+function feitoLembrete(id){
+  const x=_lemLista.find(l=>l.id===id); if(!x) return; const h=_lemISO(new Date()), p=_lemSoma(h,x.meses);
+  confirmar({titulo:'Serviço feito hoje?', msg:`${x.servico} — ${x.cliente}. O próximo fica para ${_dataBR(p)}. Se foi em outro dia, use Alterar.`, labelSim:'Foi feito', onSim:()=>_lemMudar(id,{ultima:h,proxima:p,avisado_em:null,avisado_por:null},`Próxima: ${_dataBR(p)}.`)});
+}
+function excluirLembrete(id){
+  const x=_lemLista.find(l=>l.id===id); if(!x) return;
+  confirmar({titulo:'Excluir lembrete', msg:`${x.servico} — ${x.cliente} não será mais lembrado.`, destrutivo:true, labelSim:'Excluir', onSim:()=>{ if(_lemEdit===id) lemLimpar(); return _lemMudar(id,{ativo:false},'Lembrete excluído.'); }});
+}
+function _lemFiltrar(k){ _lemFiltro=k; renderLembretes(); }
+function renderLembretes(){
+  const el=document.getElementById('lem-lista'); if(!el) return;
+  const q=_normNome(gV('lem-busca')), base=_lemLista.filter(x=>!q||_normNome(x.cliente+' '+x.servico).includes(q));
+  const F={todos:'Todos',avisar:'Avisar agora',avisado:'Já avisados',emdia:'Em dia'}, tem=k=>base.filter(x=>k==='todos'||_lemSit(x)===k);
+  document.getElementById('lem-chips').innerHTML=Object.entries(F).map(([k,r])=>`<button type="button" class="rd-chip${_lemFiltro===k?' on':''}" onclick="_lemFiltrar('${k}')">${r} ${tem(k).length}</button>`).join('');
+  const l=tem(_lemFiltro);
+  if(!l.length){ el.innerHTML=`<div class="rd-empty"><div class="rd-empty-title">${_lemLista.length?'Nada encontrado':'Nenhum lembrete ainda'}</div><div class="rd-empty-sub">${_lemLista.length?'Tente outro nome ou filtro.':'Cadastre acima o serviço e a data em que foi feito.'}</div></div>`; return; }
+  el.innerHTML=l.map(x=>{
+    const d=_lemDias(x), s=_lemSit(x), id=esc(x.id);
+    const quando=d<0?`venceu há ${-d} dia${d===-1?'':'s'}`:d===0?'é hoje':d<=60?`em ${d} dia${d===1?'':'s'}`:`em ${_dataBR(x.proxima)}`;
+    return `<div class="lem-item"><div class="lem-tx"><b>${esc(x.servico)}</b><span>${esc(x.cliente)}</span><small>Feito em ${_dataBR(x.ultima)} · próxima ${_dataBR(x.proxima)} · ${_lemPer(x.meses)}${x.obs?' · '+esc(x.obs):''}${x.avisado_em?` · avisado em ${_dataBR(x.avisado_em)}${x.avisado_por?' por '+esc(x.avisado_por):''}`:''}</small></div>
+      <span class="rd-badge ${d<0?'rd-badge-bad':s==='emdia'?'rd-badge-ok':'rd-badge-warn'}">${quando}</span>
+      <div class="lem-acoes"><button type="button" class="rd-btn rd-btn-sm ${s==='avisar'?'rd-btn-primary':'rd-btn-secondary'}" onclick="avisarLembrete('${id}')">Avisar no WhatsApp</button><button type="button" class="rd-btn rd-btn-sm rd-btn-secondary" onclick="feitoLembrete('${id}')">Feito</button><button type="button" class="rd-btn rd-btn-sm rd-btn-secondary" onclick="editarLembrete('${id}')">Alterar</button><button type="button" class="rd-btn rd-btn-sm rd-btn-danger-text" onclick="excluirLembrete('${id}')">Excluir</button></div></div>`;
+  }).join('');
+}
+
 // ── ARQUIVOS (dez/2026) ── fotos e PDFs das vistorias + o que a equipe guardar.
 // PDF e envio manual vêm da tabela `arquivos`; as fotos são lidas da própria
 // vistoria, para nunca haver duas listas divergentes. A pasta `arquivos` é

@@ -361,6 +361,10 @@
         <svg class="sicon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c0-3.3 3.6-5 8-5s8 1.7 8 5M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8"></path></svg>
         <span class="slabel">Clientes</span>
       </button>
+      <button class="snb" id="snb-lembretes" onclick="go('lembretes')">
+        <svg class="sicon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"></path></svg>
+        <span class="slabel">Lembretes</span>
+      </button>
       <button class="snb" id="snb-arquivos" onclick="go('arquivos')">
         <svg class="sicon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h6l2 2h10v11H3zM3 11h18"></path></svg>
         <span class="slabel">Arquivos</span>
@@ -2388,6 +2392,35 @@
 </div>
 
 <!-- ══ PAGE: PRODUTIVIDADE ══ -->
+<div class="page" id="page-lembretes">
+  <div class="wrap">
+    <button class="btn-voltar" onclick="voltar()">← Voltar</button>
+    <div class="novo-orc-topbar"><div>
+      <div class="novo-orc-titulo">Lembretes</div>
+      <div class="novo-orc-sub">Serviços que se repetem, para o cliente ser lembrado na hora certa</div>
+    </div></div>
+    <div class="rd-card" style="margin-bottom:14px">
+      <div class="rd-card-title" id="lem-titulo" style="margin-bottom:12px">Novo lembrete</div>
+      <div class="lem-form">
+        <div class="rd-field"><label class="rd-field-lbl" for="lem-cli">Cliente</label><input type="text" id="lem-cli" class="rd-field-box" list="lem-cli-dl" maxlength="120" autocomplete="off" onchange="lemCliente()"><datalist id="lem-cli-dl"></datalist></div>
+        <div class="rd-field"><label class="rd-field-lbl" for="lem-tel">WhatsApp do cliente</label><input type="tel" id="lem-tel" class="rd-field-box" maxlength="20" autocomplete="off" placeholder="(47) 90000-0000"></div>
+        <div class="rd-field"><label class="rd-field-lbl" for="lem-serv">Serviço</label><input type="text" id="lem-serv" class="rd-field-box" list="lem-serv-dl" maxlength="100" autocomplete="off" placeholder="Troca de areia do filtro"><datalist id="lem-serv-dl"><option value="Troca de areia do filtro"><option value="Revisão do aquecedor"><option value="Revisão da motobomba"><option value="Troca do selo mecânico"><option value="Limpeza do trocador de calor"></datalist></div>
+        <div class="rd-field"><label class="rd-field-lbl" for="lem-ultima">Feito em</label><input type="date" id="lem-ultima" class="rd-field-box" onchange="lemPrevia()"></div>
+        <div class="rd-field"><label class="rd-field-lbl" for="lem-meses">Repetir</label><select id="lem-meses" class="rd-field-box" onchange="lemPrevia()"><option value="6">a cada 6 meses</option><option value="12" selected>todo ano</option><option value="24">a cada 2 anos</option><option value="36">a cada 3 anos</option></select></div>
+        <div class="rd-field"><label class="rd-field-lbl" for="lem-obs">Observação (opcional)</label><input type="text" id="lem-obs" class="rd-field-box" maxlength="200" autocomplete="off"></div>
+      </div>
+      <div class="rd-card-sub" id="lem-previa" style="margin:12px 0"></div>
+      <button type="button" class="rd-btn rd-btn-primary" id="lem-btn" onclick="salvarLembrete()">Salvar lembrete</button>
+      <button type="button" class="rd-btn rd-btn-secondary" id="lem-cancelar" style="display:none" onclick="lemLimpar()">Cancelar</button>
+    </div>
+    <div class="rd-card">
+      <input type="search" id="lem-busca" class="rd-field-box hsrch" placeholder="Buscar por cliente ou serviço" aria-label="Buscar lembretes" oninput="renderLembretes()">
+      <div id="lem-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0"></div>
+      <div id="lem-lista"></div>
+    </div>
+  </div>
+</div>
+
 <div class="page" id="page-arquivos">
   <div class="wrap">
     <button class="btn-voltar" onclick="voltar()">← Voltar</button>

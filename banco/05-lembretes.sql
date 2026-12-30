@@ -1,0 +1,11 @@
+begin;
+create table public.lembretes (id uuid default gen_random_uuid() primary key, cliente text not null, telefone text, servico text not null, ultima date not null, meses integer not null default 12 check (meses between 1 and 120), proxima date not null, avisado_em date, avisado_por text, obs text, ativo boolean not null default true, criado_por text, data_criacao timestamptz default now());
+create index idx_lembretes_proxima on public.lembretes (proxima) where ativo;
+alter table public.lembretes enable row level security;
+revoke all on public.lembretes from anon, authenticated;
+grant select,insert,update on public.lembretes to authenticated;
+grant all on public.lembretes to service_role;
+create policy equipe_ve on public.lembretes for select to authenticated using ((select privado.perfil()) in ('gestor','master','vendas'));
+create policy equipe_inclui on public.lembretes for insert to authenticated with check ((select privado.perfil()) in ('gestor','master','vendas'));
+create policy equipe_atualiza on public.lembretes for update to authenticated using ((select privado.perfil()) in ('gestor','master','vendas')) with check ((select privado.perfil()) in ('gestor','master','vendas'));
+commit;
