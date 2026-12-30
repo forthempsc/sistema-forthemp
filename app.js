@@ -16892,29 +16892,71 @@ function excluirArquivo(id){
 }
 
 let _pdfStorageOk = null; // null=desconhecido, true=bucket ok, false=bucket/policy faltando (não gerar PDF à toa)
+// ── PDF página por página ──
+// Antes o relatório inteiro virava UMA imagem: com o elemento fora do fluxo ela
+// saía com altura zero (PDF em branco, 3 KB), e com 60 fotos passaria do limite do
+// navegador. Agora mede uma cópia fora da tela, escolhe onde quebrar (nunca no meio
+// de foto ou linha) e desenha só o trecho de cada página.
+async function _pdfPaginado(origem){
+  const LARG=794, ALT=1123, MARG=26, ESC=1.5;
+  const cp=origem.cloneNode(true); cp.removeAttribute('id');
+  const base=`display:block!important;position:static;width:${LARG}px;max-width:none;margin:0;background:#fff;box-shadow:none`;
+  cp.setAttribute('style',base);
+  const caixa=document.createElement('div'); caixa.setAttribute('aria-hidden','true');
+  caixa.style.cssText=`position:absolute;left:-20000px;top:0;width:${LARG}px;pointer-events:none`;
+  cp.querySelectorAll('img').forEach(i=>{ i.loading='eager'; if(/^https?:/.test(i.getAttribute('src')||'')){ i.crossOrigin='anonymous'; i.src=i.getAttribute('src'); } });
+  caixa.appendChild(cp); document.body.appendChild(caixa);
+  try{
+    await Promise.all([...cp.querySelectorAll('img')].filter(i=>i.getAttribute('src')&&!i.complete).map(i=>new Promise(r=>{ i.onload=i.onerror=r; setTimeout(r,20000); })));
+    try{ await document.fonts.ready; }catch(e){}
+    // a biblioteca não entende object-fit: a proporção da foto é calculada aqui
+    cp.querySelectorAll('.pd-vis-foto-item img').forEach(i=>{
+      const W=i.clientWidth,H=i.clientHeight; if(!i.naturalWidth||!W||!H) return;
+      const k=Math.min(W/i.naturalWidth,H/i.naturalHeight), w=Math.round(i.naturalWidth*k), h=Math.round(i.naturalHeight*k);
+      i.style.cssText=`width:${w}px;height:${h}px;margin:${Math.floor((H-h)/2)}px auto ${Math.ceil((H-h)/2)}px;object-fit:fill;border:0;background:none`;
+    });
+    const y0=cp.getBoundingClientRect().top, topo=e=>Math.round(e.getBoundingClientRect().top-y0), total=Math.ceil(cp.getBoundingClientRect().height);
+    const cortes=new Set();
+    cp.querySelectorAll('.pd-content>*,.pd-vis-sumtable tbody tr,.pd-vis-equip-list>*,.pd-vis-foto-item').forEach(e=>{
+      const ant=e.previousElementSibling;
+      if(!ant||ant.classList.contains('pd-sl')||(e.parentElement.classList.contains('pd-vis-equip-list')&&!ant.classList.contains('pd-vis-equip-item')&&e.classList.contains('pd-vis-equip-item'))) return;                                   // título fica com o que vem depois
+      if(e.classList.contains('pd-vis-foto-item')&&topo(e)===topo(e.parentElement.firstElementChild)) return; // 1ª fila fica com o cabeçalho
+      if(e.getBoundingClientRect().height>0) cortes.add(topo(e));
+    });
+    const pontos=[...cortes].sort((a,b)=>a-b), pags=[]; let ini=0;
+    while(ini<total){
+      const cabe=ALT-MARG-(pags.length?MARG:0), lim=ini+cabe;
+      if(total<=lim){ pags.push([ini,total]); break; }
+      const c=pontos.filter(y=>y>ini+80&&y<=lim).pop()||lim;
+      pags.push([ini,c]); ini=c;
+    }
+    cp.setAttribute('style',base);
+    const opt={margin:0,pagebreak:{mode:[]},image:{type:'jpeg',quality:0.8},jsPDF:{unit:'px',format:[LARG,ALT],orientation:'portrait',hotfixes:['px_scaling'],compress:true}};
+    const vazio=document.createElement('div'); vazio.style.cssText='width:10px;height:10px;background:#fff';
+    const pdf=await html2pdf().set({...opt,html2canvas:{scale:1,logging:false}}).from(vazio).toPdf().get('pdf');
+    const antes=pdf.internal.getNumberOfPages();
+    for(let n=0;n<pags.length;n++){
+      const [a,b]=pags[n];
+      const cv=await html2pdf().set({...opt,html2canvas:{scale:ESC,useCORS:true,logging:false,backgroundColor:'#ffffff',width:LARG,height:b-a,y:a,scrollX:0,scrollY:0}}).from(cp).toCanvas().get('canvas');
+      if(!cv||!cv.width||!cv.height) throw new Error('página '+(n+1)+' vazia');
+      pdf.addPage([LARG,ALT],'portrait');
+      pdf.addImage(cv.toDataURL('image/jpeg',0.8),'JPEG',0,n?MARG:0,LARG,b-a);
+      cv.width=cv.height=0; // devolve a memória: no celular faz diferença
+    }
+    for(let i=0;i<antes;i++) pdf.deletePage(1);
+    return pdf.output('blob');
+  } finally { caixa.remove(); }
+}
 async function gerarEUploadPDFVistoria(vis){
   if(typeof html2pdf === 'undefined'){ try{ await _carregarLib('libs/html2pdf.bundle.min.js'); }catch(e){ console.warn('[html2pdf]',e?.message||e); } }
   if(typeof html2pdf === 'undefined' || !db) return null;
   if(_pdfStorageOk === false) return null; // já sabemos que o Storage não está pronto — evita gerar PDF em vão
   const element = document.getElementById('pdoc-visita');
   if(!element) return null;
-  const prevStyle = element.getAttribute('style') || '';
   try{
     preencherRelatorioVistoria(vis);
-    // Torna visível fora da tela — html2canvas não captura display:none (PDF sairia em branco)
-    element.setAttribute('style', 'display:block!important;position:absolute;top:0;left:0;width:794px;background:#fff;z-index:-1');
-    await new Promise(r=>setTimeout(r,350));
-    const blob = await html2pdf()
-      .set({
-        margin: 0,
-        filename: `vistoria-${(vis.cliente||'').replace(/[^a-z0-9]/gi,'-')}-${vis.data||''}.pdf`,
-        image: { type:'jpeg', quality:0.85 },
-        html2canvas: { scale:2, useCORS:true, allowTaint:true, logging:false, width:794 },
-        jsPDF: { unit:'mm', format:'a4', orientation:'portrait' }
-      })
-      .from(element)
-      .output('blob');
-    element.setAttribute('style', prevStyle || 'display:none');
+    const blob = await _pdfPaginado(element);
+    element.classList.remove('print-active');
 
     const filename = `${vis.loja_id||'fluxa'}/${vis.id||Date.now()}.pdf`;
     const { error } = await db.storage.from('vistorias-pdf').upload(filename, blob, {
@@ -16932,7 +16974,7 @@ async function gerarEUploadPDFVistoria(vis){
     return data?.publicUrl || null;
   }catch(e){
     console.warn('[PDF vistoria] erro ao gerar/subir:', e?.message||e);
-    element.setAttribute('style', prevStyle || 'display:none');
+    element.classList.remove('print-active');
     return null;
   }
 }
