@@ -8338,13 +8338,15 @@ function _osCartaoEstado(o){
       {label:'Ver relatório (interna)', onclick:`_gerarPDFRelatorioOS(_acharOS('${o.id}'),{interna:true})`}
     ];
     if(!o.relatorio_enviado_em) secundarias.push({label:'Enviar relatório ao cliente', onclick:`enviarRelatorioOSWhatsApp('${o.id}')`});
+    secundarias.push({label:o.avaliacao_pedida_em?'Pedir avaliação de novo':'Pedir avaliação no Google', onclick:`pedirAvaliacaoOS('${o.id}')`});
     if(pendentes.length) secundarias.push({label:'Resolver pendências ('+pendentes.length+')', onclick:`abrirModalPendenciasOS('${o.id}')`});
     return _renderCartaoEstado({
       label:'Esta OS', valor:'Concluída', sub:dur?('duração '+dur):'',
       secundarias,
-      nota: o.relatorio_enviado_em
+      nota: (o.relatorio_enviado_em
         ? 'Relatório enviado ao cliente em '+new Date(o.relatorio_enviado_em).toLocaleDateString('pt-BR')+'.'
-        : 'Relatório ainda não enviado ao cliente — revise antes de mandar.'
+        : 'Relatório ainda não enviado ao cliente — revise antes de mandar.')
+        +(o.avaliacao_pedida_em?' Avaliação pedida em '+new Date(o.avaliacao_pedida_em).toLocaleDateString('pt-BR')+'.':'')
     });
   }
   if(emCampo){
@@ -9021,6 +9023,40 @@ function _osMarcarRelatorioEnviado(osId){
   if(typeof osEditId!=='undefined' && osEditId===osId) _renderOSEstado(_acharOS(osId));
 }
 // Envio manual (revisão humana) — mesmo padrão de enviarWAResumoVistoria.
+// ── PEDIR AVALIAÇÃO NO GOOGLE (dez/2026) ── abre o WhatsApp do cliente com a mensagem
+// pronta; quem envia é a equipe. Vale para toda OS concluída, sem filtrar por satisfação
+// nem oferecer vantagem: as regras do Google não permitem.
+const AVALIACAO_LINK='https://search.google.com/local/writereview?placeid=ChIJJ4nOmuu12JQReIh9V8t5g9A';
+function _avaliacaoMsg(cliente){
+  const nome=(cliente||'').trim().split(/\s+/)[0]||'';
+  const pessoa=/^[A-Za-zÀ-ÿ]{3,}$/.test(nome)&&!/condom|resid|edif|hotel|pousada|ltda|tower|clube|academia|escola|constru|empreend|piscina|imob|associa|\bme\b|s\/a/i.test(cliente);
+  return `Olá${pessoa?', '+nome[0].toUpperCase()+nome.slice(1).toLowerCase():''}! Aqui é da ${CFG.nome||'Forthemp'}. Obrigado por confiar no nosso trabalho.\n\nSe puder, deixe sua avaliação no Google. Leva um minuto e ajuda bastante a nossa equipe:\n${AVALIACAO_LINK}`;
+}
+async function _avaliacaoTel(o){
+  const n=_normNome(o.cliente), acha=l=>{ const c=(l||[]).find(x=>o.cliente_id&&String(x.id)===String(o.cliente_id))||(l||[]).find(x=>n&&_normNome(x.nome)===n); return c&&(c.telefone||c.tel); };
+  let t=o.tel_cliente||acha(lsCliLer())||(todosOrc||[]).find(x=>o.orcamento_id&&String(x.id)===String(o.orcamento_id))?.tel_cliente;
+  if(!t&&dbOk&&db&&o.cliente){ const r=await _buscarTudo(()=>db.from('clientes').select('id,nome,telefone')); if(!r.error) t=acha(r.data); }
+  return String(t||'').replace(/\D/g,'');
+}
+function pedirAvaliacaoOS(id){
+  const o=_acharOS(id); if(!o){ toast('OS não encontrada'); return; }
+  if(o.avaliacao_pedida_em) confirmar({titulo:'Pedir de novo?', msg:`A avaliação já foi pedida em ${new Date(o.avaliacao_pedida_em).toLocaleDateString('pt-BR')}.`, labelSim:'Pedir de novo', onSim:()=>_avaliacaoAbrir(o)});
+  else _avaliacaoAbrir(o);
+}
+async function _avaliacaoAbrir(o){
+  const w=window.open('','_blank'); // antes do await, senão o navegador bloqueia
+  let t=''; try{ t=await _avaliacaoTel(o); }catch(e){ console.warn('[avaliacao]',e?.message||e); }
+  if(t.length<10) t='';
+  const url=`https://wa.me/${t?(t.length>11?t:'55'+t):''}?text=${encodeURIComponent(_avaliacaoMsg(o.cliente))}`;
+  if(w){ w.opener=null; w.location.href=url; } else location.href=url;
+  if(!t) toast('Este cliente está sem telefone no cadastro. Escolha o contato no WhatsApp.',{ms:8000});
+  const agora=new Date().toISOString();
+  if(!dbOk||!db){ toast('Sem conexão: o pedido não ficou registrado na OS.'); return; }
+  const r=await db.from('ordens_servico').update({avaliacao_pedida_em:agora}).eq('id',o.id);
+  if(r.error){ console.warn('[avaliacao]',r.error.message); toast('O pedido não ficou registrado na OS.'); return; }
+  [todosOS,window._minhasOSAll].forEach(l=>{ const i=(l||[]).findIndex(x=>x.id===o.id); if(i>=0) l[i]={...l[i],avaliacao_pedida_em:agora}; });
+  if(osEditId===o.id) _renderOSEstado({...o,avaliacao_pedida_em:agora});
+}
 function enviarRelatorioOSWhatsApp(osId){
   const o=_acharOS(osId); if(!o){ toast('OS não encontrada'); return; }
   const svcExec=Array.isArray(o.servicos_execucao)?o.servicos_execucao:[];
