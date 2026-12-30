@@ -21117,11 +21117,11 @@ function _ofReciboHtml(o){
   const avarias=_ofChecklistParaTipo(o.eq_tipo).filter(it=>itens[it.id]?.status==='avaria').map(it=>it.label+(itens[it.id].obs?' ('+itens[it.id].obs+')':''));
   const aprov=_ofPrazo(CFG.of_prazo_aprovado,30), recus=_ofPrazo(CFG.of_prazo_recusado,30);
   const regras=[
-    'Este recibo confirma que o equipamento foi deixado na oficina para avaliação. Ele não é orçamento nem autorização de serviço.',
-    'O conserto só começa depois que o cliente aprovar o orçamento.',
-    `<b>Orçamento aprovado:</b> depois do aviso de que o equipamento está pronto, o cliente tem <b>${_ofDias(aprov)}</b> para retirar.`,
-    `<b>Orçamento não aprovado:</b> o equipamento é devolvido sem o conserto, e o cliente tem <b>${_ofDias(recus)}</b> para retirar, contados da data em que informar a recusa.`,
-    'Para retirar, apresente este recibo ou um documento com foto.'
+    '<b>Avaliação:</b> nossa equipe técnica vai examinar o equipamento e entrar em contato com o orçamento.',
+    '<b>Sua autorização:</b> nenhum conserto é feito sem a sua aprovação.',
+    `<b>Se você aprovar:</b> fazemos o serviço e avisamos quando estiver pronto. A partir do aviso, você tem <b>${_ofDias(aprov)}</b> para retirar.`,
+    `<b>Se você não aprovar:</b> devolvemos o equipamento sem o conserto. A partir da sua resposta, você tem <b>${_ofDias(recus)}</b> para retirar.`,
+    '<b>Na retirada:</b> traga este recibo ou um documento com foto.'
   ];
   if((CFG.of_recibo_obs||'').trim()) regras.push(esc(CFG.of_recibo_obs.trim()).replace(/\n/g,'<br>'));
   const lin=(r,v)=>v?`<div class="l"><span>${r}</span><b>${esc(v)}</b></div>`:'';
@@ -21134,8 +21134,10 @@ function _ofReciboHtml(o){
     <div class="g">${lin('Cliente',o.cliente_nome)}${lin('Telefone',tel)}${lin('Entrada',quando)}${lin('Equipamento',[o.eq_tipo,o.eq_marca,o.eq_modelo,o.eq_potencia].filter(Boolean).join(' · '))}${lin('Nº de série',o.eq_numero_serie)}${lin('Recebido por',getSessao()?.nome)}</div>
     ${o.obs_entrada?`<p class="t"><b>Relato do cliente:</b> ${esc(o.obs_entrada)}</p>`:''}
     ${avarias.length?`<p class="t"><b>Avarias na chegada:</b> ${esc(avarias.join('; '))}</p>`:''}
-    <p class="st">Situação: aguardando orçamento</p>
-    <ol>${regras.map(r=>`<li>${r}</li>`).join('')}</ol>
+    <p class="st">Recebemos seu equipamento para avaliação. Guarde este recibo: ele comprova que o equipamento está conosco.</p>
+    <h2>Próximos passos</h2>
+    <ul>${regras.map(r=>`<li>${r}</li>`).join('')}</ul>
+    <p class="dec">Confirmo os dados acima e estou ciente dos prazos de retirada.</p>
     <div class="ass"><div>${o.termo_entrada_assinatura_base64?`<img src="${o.termo_entrada_assinatura_base64}" alt="">`:''}<span>Assinatura do cliente</span></div><div><span>${esc(CFG.nome||'Loja')}</span></div></div>
   </section>`;
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Recibo ${esc(num)}</title><style>
@@ -21146,8 +21148,8 @@ function _ofReciboHtml(o){
   header img{height:42px;width:42px;object-fit:contain} .emp{flex:1;display:flex;flex-direction:column} .emp b{font-size:16px} .emp span,.num span{color:#5b6470;font-size:11.5px}
   .num{text-align:right;display:flex;flex-direction:column} .num b{font-size:16px;color:${esc(CFG.cor||'#3068e8')}}
   h1{font-size:16px;margin:8px 0 5px} .g{display:grid;grid-template-columns:1fr 1fr;gap:0 18px} .l{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid #e3e7ec} .l span{color:#5b6470;min-width:74px} .l b{flex:1;font-weight:600}
-  .t{margin:6px 0 0} .st{margin:7px 0 0;font-weight:700} ol{margin:4px 0 0;padding-left:17px} li{margin-bottom:2px}
-  .ass{display:flex;gap:30px;margin-top:auto;padding-top:14px} .ass div{flex:1;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;min-height:40px} .ass img{max-height:36px;max-width:100%;object-fit:contain;margin:0 auto} .ass span{border-top:1px solid #1f2023;padding-top:3px;color:#5b6470;font-size:11.5px}
+  .t{margin:6px 0 0} .st{margin:9px 0 0} h2{font-size:13px;margin:8px 0 3px} ul{margin:0;padding:0;list-style:none} li{margin-bottom:3px} .dec{margin:auto 0 0;padding-top:8px}
+  .ass{display:flex;gap:30px;padding-top:8px} .ass div{flex:1;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;min-height:40px} .ass img{max-height:36px;max-width:100%;object-fit:contain;margin:0 auto} .ass span{border-top:1px solid #1f2023;padding-top:3px;color:#5b6470;font-size:11.5px}
   </style></head><body>${via('Via do cliente')}${via('Via da loja')}<script>window.onload=()=>{window.print();}<\/script></body></html>`;
 }
 function imprimirReciboEntrada(reparoId){
