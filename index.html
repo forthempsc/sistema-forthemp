@@ -594,6 +594,18 @@
       <button type="button" class="rd-btn rd-btn-primary" onclick="salvarEmpresa()" style="margin-bottom:0">Salvar Configurações</button>
     </div>
 
+    <!-- ══ RECIBO DA OFICINA ══ -->
+    <div class="rd-card">
+      <div class="rd-card-title" style="margin-bottom:4px">Recibo da oficina</div>
+      <p style="font-size:13px;color:var(--gray);margin-bottom:14px">Prazos impressos no recibo que o cliente leva quando deixa um equipamento.</p>
+      <div class="row">
+        <div class="rd-field"><span class="rd-field-lbl">Aprovado: dias para retirar</span><input type="number" class="rd-field-box" id="cfg-of-aprovado" min="1" max="365"></div>
+        <div class="rd-field"><span class="rd-field-lbl">Não aprovado: dias para retirar</span><input type="number" class="rd-field-box" id="cfg-of-recusado" min="1" max="365"></div>
+      </div>
+      <div class="rd-field" style="margin-bottom:14px"><span class="rd-field-lbl">Outra regra (opcional)</span><textarea class="rd-field-box" id="cfg-of-obs" rows="2" maxlength="300" placeholder="Aparece no fim da lista de regras do recibo"></textarea></div>
+      <button type="button" class="rd-btn rd-btn-primary" onclick="salvarEmpresa()">Salvar Configurações</button>
+    </div>
+
     <!-- ══ EMAIL AUTOMÁTICO ══ -->
     <div class="rd-card">
       <div class="rd-card-title" style="margin-bottom:4px">E-mail Automático de Vistoria</div>

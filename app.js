@@ -1676,6 +1676,7 @@ function preencherFormEmpresa(){
   setV('cfg-nfe-cnpj', CFG.nfe_cnpj||'');
   setV('cfg-nfe-iss', CFG.nfe_iss||'2.0');
   setV('cfg-nfe-cod-svc', CFG.nfe_cod_svc||'7.10');
+  setV('cfg-of-aprovado', _ofPrazo(CFG.of_prazo_aprovado,30)); setV('cfg-of-recusado', _ofPrazo(CFG.of_prazo_recusado,30)); setV('cfg-of-obs', CFG.of_recibo_obs||'');
   setV('cfg-ejs-pubkey',   CFG.emailjs_pubkey||'');
   setV('cfg-ejs-service',  CFG.emailjs_service||'');
   setV('cfg-ejs-template', CFG.emailjs_template||'');
@@ -1835,6 +1836,7 @@ async function salvarEmpresa(){
   CFG.nfe_cnpj       = gV('cfg-nfe-cnpj').trim();
   CFG.nfe_iss        = gV('cfg-nfe-iss')||'2.0';
   CFG.nfe_cod_svc    = gV('cfg-nfe-cod-svc')||'7.10';
+  CFG.of_prazo_aprovado=_ofPrazo(gV('cfg-of-aprovado'),30); CFG.of_prazo_recusado=_ofPrazo(gV('cfg-of-recusado'),30); CFG.of_recibo_obs=gV('cfg-of-obs').trim();
   // EmailJS
   CFG.emailjs_pubkey   = gV('cfg-ejs-pubkey').trim();
   CFG.emailjs_service  = gV('cfg-ejs-service').trim();
@@ -19705,6 +19707,9 @@ async function salvarOficinaRecepcao(){
   logAcao('oficina_recepcao', `${nome} · ${[eq.tipo,eq.marca].filter(Boolean).join(' ')}`.trim());
   toast('✅ Item recebido na oficina');
   fecharOficinaRecepcao();
+  // Recibo na hora: o cliente ainda está no balcão. Sai do clique no botão, senão o navegador bloqueia a janela.
+  const _rn=todosOficinaReparos.find(x=>x.id===id)?.numero;
+  confirmar({titulo:'Entrada registrada', msg:`${_rn?'Número OF-'+String(_rn).padStart(5,'0')+'. ':''}Imprimir o recibo para o cliente?`, labelSim:'Imprimir recibo', labelNao:'Agora não', onSim:()=>imprimirReciboEntrada(id)});
 }
 
 // ── Busca de equipamento por cliente (novo — não existia modal genérico) ──
@@ -20358,6 +20363,7 @@ function _ofRenderRepTopbar(o){
       <span class="of-rep-sub">${esc(o.cliente_nome||'—')} · entrou ${esc(entrada)} · ${esc(_ofRepOrigemTxt(o))}${o.tecnico_responsavel?' · '+esc(o.tecnico_responsavel):''}</span>
     </div>
     ${naBancada?`<span class="of-rep-badge-bancada ${badgeCls}">${dias} dia${dias!==1?'s':''} na bancada</span>`:''}
+    <button type="button" class="rd-btn rd-btn-secondary" onclick="imprimirReciboEntrada('${o.id}')">Imprimir recibo</button>
     <button type="button" class="rd-btn rd-btn-secondary" onclick="verQROficina('${o.id}')">Imprimir etiqueta</button>
   `;
 }
@@ -20397,7 +20403,7 @@ function _ofRenderRepEsquerda(o){
     ${fabricante?`<div class="rd-card">${fabricante}</div>`:''}
     ${entregaCampo?`<div class="rd-card">${entregaCampo}</div>`:''}
     <div class="rd-card">
-      <div class="rd-card-title" style="margin-bottom:11px">Termo de entrada</div>
+      <div class="rd-card-title" style="margin-bottom:11px">Recibo de entrada</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         ${o.termo_entrada_assinatura_base64
           ? `<span class="rd-badge rd-badge-ok">✍️ Assinado</span><button type="button" class="rd-btn rd-btn-secondary rd-btn-sm" onclick="imprimirTermoOficina('${o.id}','entrada')">Imprimir</button>`
@@ -21095,10 +21101,67 @@ async function confirmarAssinaturaOficina(reparoId, tipo){
   else { fecharFichaOficina(); abrirFichaOficina(reparoId); }
 }
 
+// ── Recibo de entrada (pedido da Elis, 30/12/2026) ──
+// Uma folha A4 com duas vias iguais: cliente e loja. Prazos e observação vêm de
+// Configurações > Empresa > Recibo da oficina (CFG.of_*).
+function _ofPrazo(v, padrao){ const n=parseInt(v); return n>0?n:padrao; }
+function _ofDias(n){ return n+' dia'+(n!==1?'s':''); }
+function _ofReciboHtml(o){
+  const num=o.numero?'OF-'+String(o.numero).padStart(5,'0'):'(número em emissão)';
+  const cli=lsCliLer().find(c=>c.id===o.cliente_id)||{};
+  const tel=cli.tel||cli.telefone||'';
+  const dt=new Date(o.data_criacao||Date.now());
+  const quando=dt.toLocaleDateString('pt-BR')+' às '+dt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  let est=o.estado_entrada; if(typeof est==='string'){ try{ est=JSON.parse(est||'{}'); }catch(e){ est={}; } }
+  const itens=(est&&est.itens)||{};
+  const avarias=_ofChecklistParaTipo(o.eq_tipo).filter(it=>itens[it.id]?.status==='avaria').map(it=>it.label+(itens[it.id].obs?' ('+itens[it.id].obs+')':''));
+  const aprov=_ofPrazo(CFG.of_prazo_aprovado,30), recus=_ofPrazo(CFG.of_prazo_recusado,30);
+  const regras=[
+    'Este recibo confirma que o equipamento foi deixado na oficina para avaliação. Ele não é orçamento nem autorização de serviço.',
+    'O conserto só começa depois que o cliente aprovar o orçamento.',
+    `<b>Orçamento aprovado:</b> depois do aviso de que o equipamento está pronto, o cliente tem <b>${_ofDias(aprov)}</b> para retirar.`,
+    `<b>Orçamento não aprovado:</b> o equipamento é devolvido sem o conserto, e o cliente tem <b>${_ofDias(recus)}</b> para retirar, contados da data em que informar a recusa.`,
+    'Para retirar, apresente este recibo ou um documento com foto.'
+  ];
+  if((CFG.of_recibo_obs||'').trim()) regras.push(esc(CFG.of_recibo_obs.trim()).replace(/\n/g,'<br>'));
+  const lin=(r,v)=>v?`<div class="l"><span>${r}</span><b>${esc(v)}</b></div>`:'';
+  const td=(CFG.tel||'').replace(/\D/g,''), telLoja=td.length===11?`(${td.slice(0,2)}) ${td.slice(2,7)}-${td.slice(7)}`:td.length===10?`(${td.slice(0,2)}) ${td.slice(2,6)}-${td.slice(6)}`:(CFG.tel||'');
+  const logo=CFG.logoB64?new URL(CFG.logoB64,location.href).href:'';
+  const via=nome=>`<section class="via">
+    <header>${logo?`<img src="${esc(logo)}" alt="">`:''}<div class="emp"><b>${esc(CFG.nome||'')}</b><span>${esc([CFG.cidades,telLoja].filter(Boolean).join(' · '))}</span></div>
+      <div class="num"><b>${esc(num)}</b><span>${esc(nome)}</span></div></header>
+    <h1>Recibo de entrada na oficina</h1>
+    <div class="g">${lin('Cliente',o.cliente_nome)}${lin('Telefone',tel)}${lin('Entrada',quando)}${lin('Equipamento',[o.eq_tipo,o.eq_marca,o.eq_modelo,o.eq_potencia].filter(Boolean).join(' · '))}${lin('Nº de série',o.eq_numero_serie)}${lin('Recebido por',getSessao()?.nome)}</div>
+    ${o.obs_entrada?`<p class="t"><b>Relato do cliente:</b> ${esc(o.obs_entrada)}</p>`:''}
+    ${avarias.length?`<p class="t"><b>Avarias na chegada:</b> ${esc(avarias.join('; '))}</p>`:''}
+    <p class="st">Situação: aguardando orçamento</p>
+    <ol>${regras.map(r=>`<li>${r}</li>`).join('')}</ol>
+    <div class="ass"><div>${o.termo_entrada_assinatura_base64?`<img src="${o.termo_entrada_assinatura_base64}" alt="">`:''}<span>Assinatura do cliente</span></div><div><span>${esc(CFG.nome||'Loja')}</span></div></div>
+  </section>`;
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Recibo ${esc(num)}</title><style>
+  @page{size:A4;margin:8mm} *{box-sizing:border-box} body{margin:0;font-family:'Instrument Sans',Arial,sans-serif;color:#1f2023;font-size:12.5px;line-height:1.42;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .via{padding:3mm 4mm;break-inside:avoid;max-width:194mm;margin:0 auto;min-height:136mm;display:flex;flex-direction:column}
+  .via+.via{border-top:1px dashed #8a93a0;padding-top:5mm}
+  header{display:flex;align-items:center;gap:10px;border-bottom:2px solid ${esc(CFG.cor||'#3068e8')};padding-bottom:6px}
+  header img{height:42px;width:42px;object-fit:contain} .emp{flex:1;display:flex;flex-direction:column} .emp b{font-size:16px} .emp span,.num span{color:#5b6470;font-size:11.5px}
+  .num{text-align:right;display:flex;flex-direction:column} .num b{font-size:16px;color:${esc(CFG.cor||'#3068e8')}}
+  h1{font-size:16px;margin:8px 0 5px} .g{display:grid;grid-template-columns:1fr 1fr;gap:0 18px} .l{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid #e3e7ec} .l span{color:#5b6470;min-width:74px} .l b{flex:1;font-weight:600}
+  .t{margin:6px 0 0} .st{margin:7px 0 0;font-weight:700} ol{margin:4px 0 0;padding-left:17px} li{margin-bottom:2px}
+  .ass{display:flex;gap:30px;margin-top:auto;padding-top:14px} .ass div{flex:1;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;min-height:40px} .ass img{max-height:36px;max-width:100%;object-fit:contain;margin:0 auto} .ass span{border-top:1px solid #1f2023;padding-top:3px;color:#5b6470;font-size:11.5px}
+  </style></head><body>${via('Via do cliente')}${via('Via da loja')}<script>window.onload=()=>{window.print();}<\/script></body></html>`;
+}
+function imprimirReciboEntrada(reparoId){
+  const o=(todosOficinaReparos||[]).find(x=>x.id===reparoId); if(!o) return;
+  const w=window.open('','_blank');
+  if(!w){ toast('O navegador bloqueou a janela do recibo. Libere os pop-ups deste site e tente de novo.'); return; }
+  w.document.write(_ofReciboHtml(o)); w.document.close();
+}
+
 // ── Impressão do termo (entrada ou retirada) ──
 // Mesmo padrão window.open + document.write + print de imprimirQR
 // (app.js:~10941) — sem dependência nova, só HTML/CSS inline.
 function imprimirTermoOficina(reparoId, tipo){
+  if(tipo==='entrada') return imprimirReciboEntrada(reparoId);
   const o=(todosOficinaReparos||[]).find(x=>x.id===reparoId); if(!o) return;
   const num = o.numero ? 'OF-'+String(o.numero).padStart(5,'0') : 'OF-…';
   const titulo = tipo==='retirada' ? 'Termo de Retirada' : 'Termo de Entrada';
