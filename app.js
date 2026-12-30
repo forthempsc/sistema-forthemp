@@ -21117,13 +21117,13 @@ function _ofReciboHtml(o){
   const avarias=_ofChecklistParaTipo(o.eq_tipo).filter(it=>itens[it.id]?.status==='avaria').map(it=>it.label+(itens[it.id].obs?' ('+itens[it.id].obs+')':''));
   const aprov=_ofPrazo(CFG.of_prazo_aprovado,30), recus=_ofPrazo(CFG.of_prazo_recusado,30);
   const regras=[
-    '<b>Avaliação:</b> o equipamento será examinado por nossa equipe técnica, e o orçamento será comunicado ao cliente.',
-    '<b>Autorização:</b> nenhum serviço será executado sem a prévia aprovação do cliente.',
-    `<b>Orçamento aprovado:</b> concluído o serviço, o cliente será avisado e terá <b>${_ofDias(aprov)}</b>, a contar do aviso, para a retirada.`,
-    `<b>Orçamento não aprovado:</b> o equipamento será devolvido sem o conserto, e o cliente terá <b>${_ofDias(recus)}</b>, a contar da recusa, para a retirada. <b>Findo esse prazo, o equipamento não retirado será encaminhado para descarte.</b>`,
-    '<b>Retirada:</b> mediante a apresentação deste recibo ou de documento com foto.'
+    ['Avaliação','O equipamento será examinado por nossa equipe técnica, e o orçamento será comunicado ao cliente.'],
+    ['Autorização','Nenhum serviço será executado sem a prévia aprovação do cliente.'],
+    ['Orçamento aprovado',`Concluído o serviço, o cliente será avisado e terá ${_ofDias(aprov)}, a contar do aviso, para a retirada.`],
+    ['Orçamento não aprovado',`O equipamento será devolvido sem o conserto, e o cliente terá ${_ofDias(recus)}, a contar da recusa, para a retirada. <b>Findo esse prazo, o equipamento não retirado será encaminhado para descarte.</b>`],
+    ['Retirada','Mediante a apresentação deste recibo ou de documento com foto.']
   ];
-  if((CFG.of_recibo_obs||'').trim()) regras.push(esc(CFG.of_recibo_obs.trim()).replace(/\n/g,'<br>'));
+  if((CFG.of_recibo_obs||'').trim()) regras.push(['Observação',esc(CFG.of_recibo_obs.trim()).replace(/\n/g,'<br>')]);
   const lin=(r,v)=>v?`<div class="l"><span>${r}</span><b>${esc(v)}</b></div>`:'';
   const td=(CFG.tel||'').replace(/\D/g,''), telLoja=td.length===11?`(${td.slice(0,2)}) ${td.slice(2,7)}-${td.slice(7)}`:td.length===10?`(${td.slice(0,2)}) ${td.slice(2,6)}-${td.slice(6)}`:(CFG.tel||'');
   const logo=CFG.logoB64?new URL(CFG.logoB64,location.href).href:'';
@@ -21135,20 +21135,19 @@ function _ofReciboHtml(o){
     ${o.obs_entrada?`<p class="t"><b>Relato do cliente:</b> ${esc(o.obs_entrada)}</p>`:''}
     ${avarias.length?`<p class="t"><b>Avarias na chegada:</b> ${esc(avarias.join('; '))}</p>`:''}
     <p class="st">Declaramos ter recebido o equipamento descrito acima, para avaliação técnica e elaboração de orçamento.</p>
-    <p class="dec">Autorizo o descarte do equipamento caso eu não aprove o orçamento e não faça a retirada em ${_ofDias(recus)}, a contar da recusa.</p>
-    <p class="ac">Estou de acordo com as condições ao pé deste recibo.</p>
+    <div class="cond"><h2>Condições gerais</h2><dl>${regras.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl></div>
+    <p class="dec">Estou de acordo com as condições gerais e autorizo o descarte do equipamento caso eu não aprove o orçamento e não faça a retirada em ${_ofDias(recus)}, a contar da recusa.</p>
     <div class="ass"><div>${o.termo_entrada_assinatura_base64?`<img src="${o.termo_entrada_assinatura_base64}" alt="">`:''}<span>Assinatura do cliente</span></div><div><span>${esc(CFG.nome||'Loja')}</span></div></div>
-    <footer><b>Condições.</b> ${regras.join(' ')}</footer>
   </section>`;
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Recibo ${esc(num)}</title><style>
   @page{size:A4;margin:8mm} *{box-sizing:border-box} body{margin:0;font-family:'Instrument Sans',Arial,sans-serif;color:#1f2023;font-size:12.5px;line-height:1.42;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .via{padding:3mm 4mm;break-inside:avoid;max-width:194mm;margin:0 auto;min-height:136mm;display:flex;flex-direction:column}
+  .via{padding:1mm 4mm 3mm;break-inside:avoid;max-width:194mm;margin:0 auto;min-height:134mm;display:flex;flex-direction:column}
   .via+.via{border-top:1px dashed #8a93a0;padding-top:5mm}
   header{display:flex;align-items:center;gap:10px;border-bottom:2px solid ${esc(CFG.cor||'#3068e8')};padding-bottom:6px}
   header img{height:42px;width:42px;object-fit:contain} .emp{flex:1;display:flex;flex-direction:column} .emp b{font-size:16px} .emp span,.num span{color:#5b6470;font-size:11.5px}
   .num{text-align:right;display:flex;flex-direction:column} .num b{font-size:16px;color:${esc(CFG.cor||'#3068e8')}}
   h1{font-size:16px;margin:8px 0 5px} .g{display:grid;grid-template-columns:1fr 1fr;gap:0 18px} .l{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid #e3e7ec} .l span{color:#5b6470;min-width:74px} .l b{flex:1;font-weight:600}
-  .t{margin:6px 0 0} .st{margin:9px 0 0} .dec{margin:14px 0 0;font-size:12pt;line-height:1.35;font-weight:700} .ac{margin:3px 0 0} footer{margin-top:9px;padding-top:6px;border-top:1px solid #e3e7ec;font-size:7.5pt;line-height:1.45;color:#3d444d}
+  .t{margin:6px 0 0} .st{margin:7px 0 0} .cond{margin-top:9px;font-size:8pt;line-height:1.4;color:#3d444d} .cond h2{font-size:8pt;margin:0;padding-bottom:3px;color:#5b6470;border-bottom:1px solid #cfd5dc} dl{margin:0;display:grid;grid-template-columns:38mm 1fr} dt,dd{margin:0;padding:2px 0;border-bottom:1px solid #eceff2} dt{font-weight:600;color:#1f2023} .dec{margin:8px 0 0;font-weight:600}
   .ass{display:flex;gap:30px;margin-top:auto;padding-top:14px} .ass div{flex:1;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;min-height:40px} .ass img{max-height:36px;max-width:100%;object-fit:contain;margin:0 auto} .ass span{border-top:1px solid #1f2023;padding-top:3px;color:#5b6470;font-size:11.5px}
   </style></head><body>${via('Via do cliente')}${via('Via da loja')}<script>window.onload=()=>{window.print();}<\/script></body></html>`;
 }
