@@ -21117,11 +21117,11 @@ function _ofReciboHtml(o){
   const avarias=_ofChecklistParaTipo(o.eq_tipo).filter(it=>itens[it.id]?.status==='avaria').map(it=>it.label+(itens[it.id].obs?' ('+itens[it.id].obs+')':''));
   const aprov=_ofPrazo(CFG.of_prazo_aprovado,30), recus=_ofPrazo(CFG.of_prazo_recusado,30);
   const regras=[
-    '<b>Avaliação:</b> nossa equipe técnica vai examinar o equipamento e entrar em contato com o orçamento.',
-    '<b>Sua autorização:</b> nenhum conserto é feito sem a sua aprovação.',
-    `<b>Se você aprovar:</b> fazemos o serviço e avisamos quando estiver pronto. A partir do aviso, você tem <b>${_ofDias(aprov)}</b> para retirar.`,
-    `<b>Se você não aprovar:</b> devolvemos o equipamento sem o conserto. A partir da sua resposta, você tem <b>${_ofDias(recus)}</b> para retirar. <b>Depois desse prazo, o equipamento não retirado será encaminhado para descarte.</b>`,
-    '<b>Na retirada:</b> traga este recibo ou um documento com foto.'
+    '<b>Avaliação:</b> o equipamento será examinado por nossa equipe técnica, e o orçamento será comunicado ao cliente.',
+    '<b>Autorização:</b> nenhum serviço será executado sem a prévia aprovação do cliente.',
+    `<b>Orçamento aprovado:</b> concluído o serviço, o cliente será avisado e terá <b>${_ofDias(aprov)}</b>, a contar do aviso, para a retirada.`,
+    `<b>Orçamento não aprovado:</b> o equipamento será devolvido sem o conserto, e o cliente terá <b>${_ofDias(recus)}</b>, a contar da recusa, para a retirada. <b>Findo esse prazo, o equipamento não retirado será encaminhado para descarte.</b>`,
+    '<b>Retirada:</b> mediante a apresentação deste recibo ou de documento com foto.'
   ];
   if((CFG.of_recibo_obs||'').trim()) regras.push(esc(CFG.of_recibo_obs.trim()).replace(/\n/g,'<br>'));
   const lin=(r,v)=>v?`<div class="l"><span>${r}</span><b>${esc(v)}</b></div>`:'';
@@ -21134,10 +21134,10 @@ function _ofReciboHtml(o){
     <div class="g">${lin('Cliente',o.cliente_nome)}${lin('Telefone',tel)}${lin('Entrada',quando)}${lin('Equipamento',[o.eq_tipo,o.eq_marca,o.eq_modelo,o.eq_potencia].filter(Boolean).join(' · '))}${lin('Nº de série',o.eq_numero_serie)}${lin('Recebido por',getSessao()?.nome)}</div>
     ${o.obs_entrada?`<p class="t"><b>Relato do cliente:</b> ${esc(o.obs_entrada)}</p>`:''}
     ${avarias.length?`<p class="t"><b>Avarias na chegada:</b> ${esc(avarias.join('; '))}</p>`:''}
-    <p class="st">Recebemos seu equipamento para avaliação. Guarde este recibo: ele comprova que o equipamento está conosco.</p>
-    <h2>Próximos passos</h2>
+    <p class="st">Declaramos ter recebido o equipamento descrito acima, para avaliação técnica e elaboração de orçamento.</p>
+    <h2>Condições</h2>
     <ul>${regras.map(r=>`<li>${r}</li>`).join('')}</ul>
-    <p class="dec">Confirmo os dados acima e estou de acordo com os prazos. <b>Se eu não aprovar o orçamento e não retirar o equipamento em ${_ofDias(recus)}, autorizo o descarte.</b></p>
+    <p class="dec">Declaro estar de acordo com as condições acima. <b>Autorizo o descarte do equipamento caso eu não aprove o orçamento e não faça a retirada em ${_ofDias(recus)}, a contar da recusa.</b></p>
     <div class="ass"><div>${o.termo_entrada_assinatura_base64?`<img src="${o.termo_entrada_assinatura_base64}" alt="">`:''}<span>Assinatura do cliente</span></div><div><span>${esc(CFG.nome||'Loja')}</span></div></div>
   </section>`;
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Recibo ${esc(num)}</title><style>
