@@ -21146,8 +21146,8 @@ function _ofReciboHtml(o){
   header{display:flex;align-items:center;gap:10px;border-bottom:2px solid ${esc(CFG.cor||'#3068e8')};padding-bottom:6px}
   header img{height:42px;width:42px;object-fit:contain} .emp{flex:1;display:flex;flex-direction:column} .emp b{font-size:16px} .emp span,.num span{color:#5b6470;font-size:11.5px}
   .num{text-align:right;display:flex;flex-direction:column} .num b{font-size:16px;color:${esc(CFG.cor||'#3068e8')}}
-  h1{font-size:16px;margin:8px 0 5px} .g{display:grid;grid-template-columns:1fr 1fr;gap:0 18px} .l{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid #e3e7ec} .l span{color:#5b6470;min-width:74px} .l b{flex:1;font-weight:600}
-  .t{margin:6px 0 0} .st{margin:7px 0 0} .cond{margin-top:9px;font-size:8pt;line-height:1.4;color:#3d444d} .cond h2{font-size:8pt;margin:0;padding-bottom:3px;color:#5b6470;border-bottom:1px solid #cfd5dc} dl{margin:0;display:grid;grid-template-columns:38mm 1fr} dt,dd{margin:0;padding:2px 0;border-bottom:1px solid #eceff2} dt{font-weight:600;color:#1f2023} .dec{margin:8px 0 0;font-weight:600}
+  h1{font-size:16px;margin:8px 0 5px} .g{display:grid;grid-template-columns:1fr 1fr;gap:0 18px} .l{display:flex;gap:8px;padding:2.5px 0} .l span{color:#5b6470;min-width:74px} .l b{flex:1;font-weight:600}
+  .t{margin:6px 0 0} .st{margin:8px 0 0} .cond{margin-top:14px;font-size:8pt;line-height:1.4;color:#3d444d} .cond h2{font-size:8pt;margin:0 0 3px;color:${esc(CFG.cor||'#3068e8')}} dl{margin:0;display:grid;grid-template-columns:38mm 1fr} dt,dd{margin:0;padding:1.5px 0} dt{font-weight:600;color:#1f2023} .dec{margin:12px 0 0;font-weight:600}
   .ass{display:flex;gap:30px;margin-top:auto;padding-top:14px} .ass div{flex:1;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;min-height:40px} .ass img{max-height:36px;max-width:100%;object-fit:contain;margin:0 auto} .ass span{border-top:1px solid #1f2023;padding-top:3px;color:#5b6470;font-size:11.5px}
   </style></head><body>${via('Via do cliente')}${via('Via da loja')}<script>window.onload=()=>{window.print();}<\/script></body></html>`;
 }
