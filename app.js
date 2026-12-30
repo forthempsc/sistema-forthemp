@@ -15795,6 +15795,8 @@ async function salvarVistoria(){
       if(stEl) stEl.textContent = '⚠️ Configure o EmailJS em Empresa → E-mail Automático para enviar';
       toast('⚠️ EmailJS não configurado — e-mail não enviado');
     }
+    // Sem e-mail, o PDF também é gerado e guardado na tela Arquivos (com e-mail, o envio já gera)
+    if(!(emailResp && emailJSConfigurado())) setTimeout(()=>{ gerarEUploadPDFVistoria(rec).catch(e=>console.warn('[pdf vistoria]',e?.message||e)); }, 1500);
     return true;
   }catch(e){
     console.error('[salvarVistoria]', e);
@@ -16830,6 +16832,23 @@ async function loadArquivos(){
   });
   _arqLista=itens.sort((x,y)=>String(y.quando||'').localeCompare(String(x.quando||'')));
   renderArquivos();
+  _arqPdfsFaltando((a.data||[]).filter(x=>x.pasta==='vistorias-pdf').map(x=>String(x.vistoria_id)),(v.data||[]).map(x=>x.id));
+}
+// Vistoria que ficou sem PDF (finalizada sem internet, app fechado antes da hora): gera agora
+const _arqPdfTentado=new Set(); let _arqPdfRodando=false;
+async function _arqPdfsFaltando(tem,ids){
+  const faltam=ids.filter(id=>!tem.includes(String(id))&&!_arqPdfTentado.has(id));
+  if(!faltam.length||_arqPdfRodando||_pdfGerando) return;
+  _arqPdfRodando=true; let feitos=0;
+  try{
+    for(const id of faltam.slice(0,5)){
+      _arqPdfTentado.add(id);
+      const {data}=await db.from('vistorias').select('*').eq('id',id).limit(1);
+      if(data?.[0]&&await gerarEUploadPDFVistoria(data[0])) feitos++;
+    }
+  }catch(e){ console.warn('[pdfs faltando]',e?.message||e); }
+  _arqPdfRodando=false;
+  if(feitos&&document.getElementById('page-arquivos')?.classList.contains('on')) loadArquivos();
 }
 function _arqFiltrar(k){ _arqFiltro=k; _arqVer=40; renderArquivos(); }
 function renderArquivos(){
@@ -16897,7 +16916,12 @@ let _pdfStorageOk = null; // null=desconhecido, true=bucket ok, false=bucket/pol
 // saía com altura zero (PDF em branco, 3 KB), e com 60 fotos passaria do limite do
 // navegador. Agora mede uma cópia fora da tela, escolhe onde quebrar (nunca no meio
 // de foto ou linha) e desenha só o trecho de cada página.
+let _pdfGerando=0; // enquanto > 0, a atualização automática espera
 async function _pdfPaginado(origem){
+  _pdfGerando++;
+  try{ return await _pdfPaginadoInterno(origem); } finally { _pdfGerando--; }
+}
+async function _pdfPaginadoInterno(origem){
   const LARG=794, ALT=1123, MARG=26, ESC=1.5;
   const cp=origem.cloneNode(true); cp.removeAttribute('id');
   const base=`display:block!important;position:static;width:${LARG}px;max-width:none;margin:0;background:#fff;box-shadow:none`;
@@ -16910,11 +16934,19 @@ async function _pdfPaginado(origem){
     await Promise.all([...cp.querySelectorAll('img')].filter(i=>i.getAttribute('src')&&!i.complete).map(i=>new Promise(r=>{ i.onload=i.onerror=r; setTimeout(r,20000); })));
     try{ await document.fonts.ready; }catch(e){}
     // a biblioteca não entende object-fit: a proporção da foto é calculada aqui
+    // e cada foto é encolhida UMA vez (sem isso, cada página baixava todas de novo)
+    const fotos=[];
     cp.querySelectorAll('.pd-vis-foto-item img').forEach(i=>{
       const W=i.clientWidth,H=i.clientHeight; if(!i.naturalWidth||!W||!H) return;
       const k=Math.min(W/i.naturalWidth,H/i.naturalHeight), w=Math.round(i.naturalWidth*k), h=Math.round(i.naturalHeight*k);
       i.style.cssText=`width:${w}px;height:${h}px;margin:${Math.floor((H-h)/2)}px auto ${Math.ceil((H-h)/2)}px;object-fit:fill;border:0;background:none`;
+      try{
+        const m=document.createElement('canvas'); m.width=Math.round(w*ESC); m.height=Math.round(h*ESC);
+        m.getContext('2d').drawImage(i,0,0,m.width,m.height);
+        i.src=m.toDataURL('image/jpeg',0.85); fotos.push(i.decode().catch(()=>{}));
+      }catch(e){ /* foto sem permissão de leitura: segue com o original */ }
     });
+    await Promise.all(fotos);
     const y0=cp.getBoundingClientRect().top, topo=e=>Math.round(e.getBoundingClientRect().top-y0), total=Math.ceil(cp.getBoundingClientRect().height);
     const cortes=new Set();
     cp.querySelectorAll('.pd-content>*,.pd-vis-sumtable tbody tr,.pd-vis-equip-list>*,.pd-vis-foto-item').forEach(e=>{
@@ -22192,6 +22224,7 @@ function _atualizacaoAdiada(){
 }
 function _forcarAtualizacao(){
   if(_swRefreshing) return;
+  if(_pdfGerando>0){ setTimeout(_forcarAtualizacao, 5000); return; }
   if(_atualizacaoAdiada()){
     if(!_atualizacaoPendenteAvisada){
       _atualizacaoPendenteAvisada=true;
@@ -22279,7 +22312,19 @@ async function _verificarVersaoApp(){
   try{
     const res=await fetch(location.pathname+'?_v='+Date.now(),{method:'HEAD',cache:'no-store'});
     if(!res.ok) return;
-    const tag=res.headers.get('ETag')||res.headers.get('Last-Modified');
+    // Nos minutos após publicar, o GitHub alterna entre a versão velha e a nova: comparar
+    // só "mudou?" recarregava a tela várias vezes. Pela data, só recarrega se for MAIS NOVA
+    // do que tudo que esta aba já viu.
+    const dt=Date.parse(res.headers.get('Last-Modified')||'');
+    if(dt){
+      let visto=0; try{ visto=+sessionStorage.getItem('fluxa_versao_vista')||0; }catch(e){}
+      if(dt>visto){
+        try{ sessionStorage.setItem('fluxa_versao_vista',String(dt)); }catch(e){ return; }
+        if(visto) _forcarAtualizacao();
+      }
+      return;
+    }
+    const tag=res.headers.get('ETag');
     if(!tag) return;
     if(_appTag===null){ _appTag=tag; return; } // primeira leitura: só guarda
     if(tag!==_appTag){ _appTag=tag; _forcarAtualizacao(); }
