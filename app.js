@@ -358,7 +358,7 @@ function fazerLogout(){
 // Config da empresa: usa window.FLUXA_CONFIG (config.js) e, se ausente, os
 // defaults da Fortemp/Aquamotor — assim o deploy atual segue idêntico.
 const FLUXA_CONFIG = Object.assign({
-  appName: 'Fluxa',
+  appName: 'Forthemp',
   supabaseUrl: '',
   supabaseKey: '',
   lojaPadrao: 'fortemp-itapema',
@@ -366,17 +366,17 @@ const FLUXA_CONFIG = Object.assign({
   grupoPrincipal: ['fortemp-itapema'],
   // Acesso a grupos "separados": grupos NÃO listados (ex.: forthemp) são abertos
   // a todos os gestores. A Aquamotor é restrita — só estes usuários (por nome).
-  // Marcos/Tamara = gestão; Bruno = técnico que faz as vistorias da Aquamotor.
+  // gestão/Tamara = gestão; Bruno = técnico que faz as vistorias da Aquamotor.
   // (Sem ele aqui, o login de técnico do Bruno caía direto na Fortemp e a
   // vistoria acabava sendo feita na sessão da Tamara — técnico errado no PDF.)
-  acessoGrupo: { aquamotor: ['Marcos','Tamara','Bruno'] },
+  acessoGrupo: {},
   lojas: [
-    { id:'fortemp-itapema',  nome:'Fortemp',           cor:'loja-1', grupo:'forthemp', tecs:['Marcos','Josimar','Eldecir','Bruno'] },
-    { id:'aquamotor',        nome:'Aquamotor',          cor:'loja-2', grupo:'aquamotor', tecs:['Marcos','Bruno'] }
+    { id:'fortemp-itapema', nome:'Forthemp', cor:'loja-1', grupo:'forthemp', tecs:['Eldecir','Bruno'] }
   ]
 }, (typeof window!=='undefined' && window.FLUXA_CONFIG) || {});
 
 const LOJAS = FLUXA_CONFIG.lojas;
+let tecOSFiltro = 'pendente'; // aqui em cima: a sessão restaurada abre a tela do técnico antes do fim do arquivo
 const GRUPO_FORTHEMP = FLUXA_CONFIG.grupoPrincipal;
 const LOJA_PADRAO_ID = FLUXA_CONFIG.lojaPadrao; // loja padrão — usada como fallback em todo o app
 try{ if(FLUXA_CONFIG.appName) document.title = FLUXA_CONFIG.appName; }catch(e){ console.warn('[appName]', e?.message||e); }
@@ -391,7 +391,7 @@ function isMainGestor(){ const s=getSessao(); return (s?.perfil==='gestor'||s?.p
 
 // ── ACESSO POR GRUPO (empresas separadas) ──
 // Grupos não listados em FLUXA_CONFIG.acessoGrupo são abertos a todos. A Aquamotor
-// é restrita aos nomes da lista (ex.: Marcos e Tamara).
+// é restrita aos nomes da lista (ex.: gestão e Tamara).
 function _normNome(s){ return (s||'').toString().trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
 function _nomeUsuarioAtual(){ return getSessao()?.nome || (typeof loginUserSelecionado!=='undefined' && loginUserSelecionado?.nome) || ''; }
 // Normaliza o campo acessos (jsonb array, string JSON ou nulo) para array
@@ -534,12 +534,12 @@ function atualizarHeaderLoja(){
     if(LC.logoB64){ img.src=LC.logoB64; img.classList.add('has-logo'); }
     else { img.classList.remove('has-logo'); }
   }
-  document.title=(LC.nome||CFG.nome||'Fluxa')+' — Gestão';
+  document.title=(LC.nome||CFG.nome||'Forthemp')+' — Gestão';
   // Sidebar (redesign 13/08) — mesma info de marca do header, só que também
   // no bloco fixo do topo da nav (nome do app + nome da empresa) e no
   // seletor de unidade (loja ativa, ou "Todas" quando o gestor não filtrou).
   // Título = nome da empresa; "Fluxa" é o nome do produto e não deve aparecer
-  // pro usuário (pedido do Marcos 20/10: o sistema é só da Forthemp).
+  // pro usuário (pedido da gestão 20/10: o sistema é só da Forthemp).
   const snNome=document.getElementById('snav-brand-nome');
   if(snNome) snNome.textContent = LC.nome||CFG.nome||'Gestão';
   const snSub=document.getElementById('snav-brand-sub');
@@ -938,7 +938,7 @@ async function fazerLogin(){
       mostrarSelecaoLojaGestor();
     } else if((loginUserSelecionado.perfil==='master'||loginUserSelecionado.perfil==='gestor') && !loginUserSelecionado.loja_id){
       // Master/gestor geral → escolhe a empresa (Forthemp todas/unidade ou Aquamotor)
-      // Era aqui que o Marcos caía direto em "Todas" sem ver a opção da Aquamotor.
+      // Era aqui que a gestão caía direto em "Todas" sem ver a opção da Aquamotor.
       _loginBusy(false);
       document.getElementById('login-step-pin').classList.remove('show');
       mostrarSelecaoLojaGestor();
@@ -1020,7 +1020,7 @@ function mostrarSelecaoLojaGestor(){
   const list=document.getElementById('login-loja-list');
   const _nomeLogin=loginUserSelecionado?.nome;
   const forthemp=LOJAS.filter(l=>l.grupo==='forthemp');
-  // Empresas separadas só aparecem para quem tem acesso (ex.: Aquamotor → Marcos/Tamara)
+  // Empresas separadas só aparecem para quem tem acesso (ex.: Aquamotor → gestão/Tamara)
   const outros=LOJAS.filter(l=>l.grupo!=='forthemp' && podeAcessarGrupo(l.grupo, _nomeLogin));
   const corGrupo={aquamotor:'#16a34a'};
   const atual=sessionStorage.getItem('fluxa_loja_ativa')||'';
@@ -1069,7 +1069,7 @@ function confirmarLojaGestor(lojaId){
   lojaAtiva=lojaId;
   sessionStorage.setItem('fluxa_loja_ativa', lojaId||'');
   const loja=getLoja(lojaId);
-  // Preserva perfil/nome reais do usuário (ex.: Marcos master); só o PIN genérico
+  // Preserva perfil/nome reais do usuário (ex.: gestão master); só o PIN genérico
   // "__gestor__" vira "Gestor <unidade>".
   const u=loginUserSelecionado;
   const ehReal=u&&u.id&&u.id!=='__gestor__';
@@ -1155,9 +1155,7 @@ const CFG_DEF = {
   notif_concluida: 'Olá, {nome}! ✅\n\nO serviço foi concluído com sucesso!\n\n🔧 Serviço: {servico}\n👤 Técnico: {tecnico}\n\nAcesse seu portal para ver o histórico completo:\n{link_portal}\n\n*{empresa}*\n📞 {tel_empresa}',
   notif_orcamento: 'Olá, {nome}! 📋\n\nPreparamos um orçamento especial para você:\n\n🔧 Serviços: {servico}\n💰 Valor Total: {valor}\n\nAcesse seu portal para aprovar ou recusar:\n{link_portal}\n\nO orçamento é válido por 5 dias. Qualquer dúvida é só falar!\n\n*{empresa}*\n📞 {tel_empresa}',
   notif_garantia: 'Olá, {nome}! ⚠️\n\nA garantia do seu equipamento está vencendo em breve.\n\n🔧 Equipamento: {servico}\n\nEntre em contato para verificarmos a situação!\n\n*{empresa}*\n📞 {tel_empresa}',
-  emailjs_pubkey:   'bG1GwMxEr8eiFH5Nd',
-  emailjs_service:  'service_5ujy47a',
-  emailjs_template: 'template_s9fo89b'
+  emailjs_pubkey:'', emailjs_service:'', emailjs_template:''
 };
 let CFG = { ...CFG_DEF };
 let lojasExtraConfig = {}; // { lojaId: { nome, sub, logoB64, tel, cidades, cor, cor2, tagline } }
@@ -1638,7 +1636,7 @@ function aplicarCFG(){
   const loginLogoImg = document.getElementById('login-logo-img');
   const loginInitials = document.getElementById('login-brand-initials');
   const loginName = document.getElementById('login-brand-name');
-  if(loginName) loginName.textContent = CFG.nome || 'Fluxa';
+  if(loginName) loginName.textContent = CFG.nome || 'Forthemp';
   if(loginLogoImg && loginInitials){
     if(CFG.logoB64){ loginLogoImg.src=CFG.logoB64; loginLogoImg.style.display='block'; loginInitials.style.display='none'; }
     else { loginLogoImg.style.display='none'; loginInitials.style.display='flex'; loginInitials.textContent=(CFG.nome||'F').charAt(0).toUpperCase(); }
@@ -2660,7 +2658,7 @@ function _orcDoReceb(r){ return (todosOrc||[]).find(o=>String(o.id)===String(r.o
 // casos. Em vez disso, ABRE a lacuna para alguém decidir — o mesmo modal que
 // a aprovação manual já usa.
 // Saldo em aberto de UM orçamento — a peça que unifica as duas fontes
-// (Tarefa 4, decisão do Marcos 15/08: "somar as duas", não migrar os dados
+// (Tarefa 4, decisão da gestão 15/08: "somar as duas", não migrar os dados
 // antigos pra não inventar vencimento/parcela que nunca existiu). Por
 // orçamento, nunca por app inteiro: um orçamento com QUALQUER linha em
 // `recebimentos` já migrou pro sistema novo — usa só essa fonte (mesmo
@@ -3056,7 +3054,7 @@ function _dupGrupos(){
 
   // PASSADA 1B — por NOME, ZERO cópias em uso, endereço/telefone PODE
   // divergir (achado 13/08, investigando por que "Revisar e limpar" nunca
-  // parava de reaparecer pro Marcos): passada 1 só disparava com exatamente
+  // parava de reaparecer pro gestão): passada 1 só disparava com exatamente
   // 1 cópia usada; passada 2 exige a TRIPLA idêntica. Uma checagem contra o
   // banco real de produção mostrou 16 grupos — 19 fichas — com ZERO uso em
   // TODAS as cópias e endereço divergente ou em branco entre elas (o padrão
@@ -3463,7 +3461,7 @@ function gerarEntregaDaAprovacao(){
 }
 
 // Ponte "editar antes de criar" do modal rápido de aprovação pro formulário
-// completo de OS (19/08, pedido do Marcos: manter os dois caminhos de gerar
+// completo de OS (19/08, pedido da gestão: manter os dois caminhos de gerar
 // OS, só deixar claro que são dois MODOS da mesma ação, não coisas
 // concorrentes — este link fecha o modal rápido e abre gerarOS_deOrc, que já
 // pré-preenche tudo a partir do orçamento).
@@ -3972,7 +3970,7 @@ function brl(v){ return 'R$ '+v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3}
 // treinamento falava desse limite, mas o campo #disc-v sempre foi 100%
 // livre, sem teto nem diferença por perfil — a regra só existia combinada
 // verbalmente). Configurável por empresa (CFG.limite_desconto_pct, tela
-// Empresa), NÃO bloqueia — Marcos decidiu "avisa e deixa passar": quem
+// Empresa), NÃO bloqueia — gestão decidiu "avisa e deixa passar": quem
 // aprova de verdade é o gestor na conversa, o sistema só torna visível
 // quando o combinado foi ultrapassado. Vale pra Vendas E Técnico
 // (!eGestor() já cobre os dois — master/gestor nunca são avisados).
@@ -4022,7 +4020,7 @@ function formatPagamento(pag, total){
   return pag;
 }
 // Wizard mobile do Novo Orçamento (Fase 9b, revisado 13/08 a pedido do
-// Marcos) — abaixo de 900px, só um dos 3 cards fica visível por vez.
+// gestão) — abaixo de 900px, só um dos 3 cards fica visível por vez.
 // Os campos NUNCA saem do DOM (só style.display), então tudo que lê
 // .value direto — rascunho automático, prévia ao vivo — continua
 // funcionando igual em qualquer passo.
@@ -4708,7 +4706,7 @@ function preencherDocOrc(d, num){
   setV_el('pd-sign-resp-orc',LC.nome+' — Responsável Técnico','textContent');
   setV_el('pd-foot-orc',LC.nome+(LC.tel?'   ·   '+LC.tel:'')+(LC.cidades?'   ·   '+LC.cidades:''),'textContent');
   // table body
-  // Pedido do Marcos (14/08): "ocultar valores unitários" — mostra só a
+  // Pedido da gestão (14/08): "ocultar valores unitários" — mostra só a
   // descrição de cada item (sem coluna de valor) e só o TOTAL final (sem
   // subtotal/desconto detalhado). Aceita os dois formatos do campo:
   // camelCase (vem de coletarForm(), orçamento ainda não salvo) e
@@ -5631,7 +5629,7 @@ function _crmPipelineStats(){
   const convPct=doMes.length>0?Math.round(fechados.length/doMes.length*100):0;
 
   // Venda de balcão soma no "Fechado no mês" (Tarefa 3e.3, decisão do
-  // Marcos 15/08: é venda de verdade, conta como orçamento aprovado —
+  // gestão 15/08: é venda de verdade, conta como orçamento aprovado —
   // aparece aqui, no gráfico "Aprovado por mês" e nas Movimentações do
   // Estoque, que já recebem a baixa via registrarMovimento).
   const _vendasDoMes=mRef=>filtrarPorLoja(todasVendasBalcao||[]).filter(v=>{
@@ -5980,7 +5978,7 @@ async function renderNotificacoes(){
       const pushItens=await fluxaListarNotificacoesPush(30);
       pushItens.filter(p=>!p.lida).forEach(p=>{
         notifs.push({id:'push_'+p.id, cor:'var(--c1)', icone:'📲',
-          titulo:p.title||'Fluxa', sub:p.body||'',
+          titulo:p.title||'Forthemp', sub:p.body||'',
           acao:'Abrir', fn:`_notifAbrirPush(${p.id},'${String(p.url||'/').replace(/'/g,'')}')`});
       });
     }
@@ -6247,7 +6245,7 @@ function renderInsightsChart(){
     const d=new Date(y,m,1);
     labels.push(d.toLocaleDateString('pt-BR',{month:'short'}));
     const doMes=orcFilt.filter(o=>{ const dt=_orcData(o); return dt&&!isNaN(dt)&&dt.getFullYear()===y&&dt.getMonth()===m; });
-    // Venda de balcão soma junto (Tarefa 3e.3, decisão do Marcos) — mesmo
+    // Venda de balcão soma junto (Tarefa 3e.3, decisão da gestão) — mesmo
     // critério do KPI "Fechado no mês" em _crmPipelineStats().
     const vendasMesChart=vendasFilt.filter(v=>{ const dt=v.data_criacao?new Date(v.data_criacao):null; return dt&&!isNaN(dt)&&dt.getFullYear()===y&&dt.getMonth()===m; }).reduce((a,v)=>a+(parseFloat(v.valor_total)||0),0);
     const aprov=doMes.filter(o=>o.status==='aprovado').reduce((a,o)=>a+(o.total||0),0)+vendasMesChart;
@@ -7605,7 +7603,7 @@ function _gerarOSdeOrcProsseguir(id){
 }
 
 // Botão "OS" da nav inferior do celular (achado real, 27/08 — relato do
-// Marcos: "no celular eu só tenho a parte pra criar uma OS", sem achar
+// gestão: "no celular eu só tenho a parte pra criar uma OS", sem achar
 // onde abrir uma já existente pra executar). O botão sempre pulava direto
 // pra criar (`novaOS()`), mesmo tendo um ícone de lista — a tela que lista
 // e abre OS existentes (`page-os-history`, com "+ Nova OS" no próprio
@@ -7787,7 +7785,7 @@ function _osProximaAcao(o, atrasado){
 // ══════════════════════════════════════════════════
 //  COLUNAS REDIMENSIONÁVEIS (tabelas .rd-thead/.rd-row)
 // ══════════════════════════════════════════════════
-// Pedido do Marcos (19/08): nome de produto cortado no Estoque, conteúdo
+// Pedido da gestão (19/08): nome de produto cortado no Estoque, conteúdo
 // cortado em Ordens de Serviço — "queria ter a opção de configurar a
 // espessura das colunas". Mecanismo genérico: cada coluna (menos a
 // última, que sempre estica em 1fr) ganha uma alça de arrastar na borda
@@ -7803,7 +7801,7 @@ function _rdColWidths(tableId, defaults){
   }catch(e){ /* rascunho corrompido, cai no default */ }
   return defaults.slice();
 }
-// Achado real 20/08 (print do Marcos num monitor bem largo): com a coluna
+// Achado real 20/08 (print da gestão num monitor bem largo): com a coluna
 // final sempre em `1fr` puro, ela vira a ÚNICA que absorve espaço sobrando
 // — num monitor grande, "Próxima ação"/"Valor" ficava enorme e vazia
 // enquanto "Cliente e serviço"/"Produto" (que precisavam do espaço de
@@ -7919,7 +7917,7 @@ function renderOSTabela(){
   // coluna vira "quantos dias de atraso" pra agendada/atrasada, só volta a
   // mostrar duração real quando concluída (é a mesma célula, papéis diferentes
   // por status, não duas colunas — não cabia mais uma no grid do handoff).
-  // Larguras redimensionáveis (19/08, pedido do Marcos — conteúdo cortado):
+  // Larguras redimensionáveis (19/08, pedido da gestão — conteúdo cortado):
   // "Próxima ação" (última) sempre estica em 1fr, as outras 6 têm alça de
   // arrastar e a largura persiste por navegador (_rdColWidths/_rdInitResize).
   // Achado real 20/08: esta tela tem o painel "Carga por técnico" (340px)
@@ -8168,7 +8166,7 @@ async function _osLoteRemarcarConfirmar(){
   renderOSTabela();
   toast(`${ok} OS remarcada${ok!==1?'s':''}`, {tipo:'ok'});
 }
-// Concluir em lote (20/08, pedido do Marcos: "queria que tivesse a opção
+// Concluir em lote (20/08, pedido da gestão: "queria que tivesse a opção
 // fora de marcar, de poder marcar várias pra colocar como concluída" —
 // achou o toggle individual dentro da OS, queria o mesmo pra várias OS
 // atrasadas de uma vez, sem abrir uma por uma). Mesmo padrão enxuto dos
@@ -8253,9 +8251,9 @@ function _renderCargaTecnico(base){
   const el=document.getElementById('os-carga-tec'); if(!el) return;
   const _hoje=_hojeLocal();
   const hoje=base.filter(o=>o.data_servico===_hoje && o.status!=='cancelado');
-  // Achado real 20/08 (print do Marcos, "0 agendadas hoje"): esconder o
+  // Achado real 20/08 (print da gestão, "0 agendadas hoje"): esconder o
   // card inteiro (`display:none`) num dia sem nada agendado deixava um
-  // vão morto de 340px do lado direito da tela — e, pro Marcos, PARECIA
+  // vão morto de 340px do lado direito da tela — e, pro gestão, PARECIA
   // que a função tinha sumido de vez, não que só não tinha dado pra
   // calcular. Mesmo princípio já usado no resto do app ("quando o
   // denominador está vazio, mostra o estado, nunca o resultado" — ver
@@ -8566,7 +8564,7 @@ function _osAtualizarValorTravado(){
 // migracao-os-execucao-3i7.sql: ordens_servico.servicos_execucao (jsonb,
 // aditiva) — só guarda a confirmação por serviço (Fiz/Não fiz + motivo).
 // NÃO é a tabela os_materiais nem o relatório da 3i.8 (ainda não existem,
-// dependem das 2 perguntas ao Marcos no fim do plano) — só o registro de
+// dependem das 2 perguntas à gestão no fim do plano) — só o registro de
 // que serviço foi ou não executado, pronto pra quando 3i.8 existir.
 let _osFinalizarId=null;
 let _osFinalizarSvcs=[];
@@ -8676,7 +8674,7 @@ function confirmarFinalizarOS(){
   // mais disparar um re-render (achado testando esta mesma tarefa).
   if(svcs.length) _osSalvarExecucaoServicos(osId, svcs);
   if(recomChk && recomTexto) _osSalvarRecomendacao(osId, recomTexto);
-  // Relatório (3i.8) — as 2 decisões do Marcos (19/08): automático quando é
+  // Relatório (3i.8) — as 2 decisões da gestão (19/08): automático quando é
   // contrato mensal (veio de agendamento recorrente) E tudo foi executado;
   // senão fica pendente de revisão (trilha mostra "Relatório enviado"
   // tracejado até alguém mandar pelo Mais ▾ → "Enviar relatório ao cliente").
@@ -8688,7 +8686,7 @@ function confirmarFinalizarOS(){
   } else {
     _concluirOSNucleo(osId, _osExtraDoFormAberto(osId, osAtual));
   }
-  // Marcos (20/08): finalizar a OS tinha que "sair da tela" — ficava
+  // gestão (20/08): finalizar a OS tinha que "sair da tela" — ficava
   // preso no formulário mesmo já concluído, tinha que rolar pro topo e
   // clicar em "← Voltar" na mão. abrirModalFinalizarOS só é chamado de
   // dentro do formulário de OS aberto (Mais ▾ ou o botão de check-out —
@@ -8891,7 +8889,7 @@ function preencherRelatorioOS(os, opts={}){
   if(obsBar) obsBar.style.background=cor;
   if(obsTxt) obsTxt.textContent=os.obs_tecnica||'';
 
-  // Antes/Depois (20/08) — pedido do Marcos: a foto é "a coisa mais legal"
+  // Antes/Depois (20/08) — pedido da gestão: a foto é "a coisa mais legal"
   // do relatório, e antes ficava escondida numa grade genérica "Foto 1/2/3".
   // Quando os dois lados existem, a comparação lado a lado vira o centro
   // da seção — o resto (sobra de um lado só) cai numa grade simples embaixo.
@@ -8913,7 +8911,7 @@ function preencherRelatorioOS(os, opts={}){
     }
     const sobraAntes=fAntes.slice(nPares), sobraDepois=fDepois.slice(nPares);
     // Colunas/altura adaptam à quantidade em vez do grid fixo de 2 col/210px
-    // que `.pd-vis-equip-fotos` tinha por padrão — achado do Marcos, 04/09:
+    // que `.pd-vis-equip-fotos` tinha por padrão — achado da gestão, 04/09:
     // com 1 ou 2 fotos (o caso mais comum, quando não há "antes" pra parear)
     // ficava minúsculo e desperdiçando metade da largura; com 5+ a 5ª/6ª
     // cortava mais do que precisava. Mesma fórmula que preencherDocOS já usa
@@ -9031,7 +9029,7 @@ function enviarRelatorioOSWhatsApp(osId){
   _osMarcarRelatorioEnviado(osId);
 }
 
-// ── Serviço não executado: reagendar (padrão, decisão do Marcos 19/08) ou
+// ── Serviço não executado: reagendar (padrão, decisão da gestão 19/08) ou
 // abater da cobrança. Modal próprio (abrirModal), item some da lista assim
 // que resolvido (resolvido:true), sem apagar o registro original.
 let _osPendId=null;
@@ -9330,7 +9328,6 @@ async function _excluirOSConfirmado(id){
 // ──────────────────────────────────────────────────
 //  MINHAS OS — vista consolidada do técnico
 // ──────────────────────────────────────────────────
-let tecOSFiltro = 'pendente';
 async function loadMinhasOS(){
   const sess = getSessao();
   if(!sess || sess.perfil !== 'tecnico'){ go(telaInicial(sess)); return; }
@@ -9795,7 +9792,7 @@ function editarCliente(id){
 //
 // Checa o SERVIDOR antes de criar (2026-08-13). Antes só olhava o cache
 // local do aparelho (lsCliLer()) — cada aparelho que "descobria" o mesmo
-// cliente pela primeira vez (Marcos, Bruno, Tamara, Elis... em celulares
+// cliente pela primeira vez (gestão, Bruno, Tamara, Elis... em celulares
 // diferentes) criava sua própria cópia, quase sempre com telefone/endereço
 // em branco. Confirmado contra produção: 16 grupos / 19 fichas duplicadas
 // criadas assim depois do incidente de duplicação já ter sido fechado (ver
@@ -9959,7 +9956,7 @@ function abrirBuscaCli(ctx){
   setTimeout(()=>document.getElementById('modal-cli-inp').focus(), 80);
 }
 function fecharBuscaCli(){ document.getElementById('modal-busca-cli').style.display='none'; }
-// Cadastro inline dentro da própria busca (18/08) — achado real do Marcos:
+// Cadastro inline dentro da própria busca (18/08) — achado real da gestão:
 // a Oficina (e Equipamentos, mesma causa raiz) EXIGE cliente já cadastrado
 // pra liberar a busca de equipamento (que é filtrada por cliente_id) — sem
 // isso, quem chega sem cadastro prévio ficava sem conseguir dar entrada.
@@ -12551,7 +12548,7 @@ function _eqClienteEditado(){ _eqClienteSelecionado=null; _eqPiscinaSelecionadaI
 
 // ══════════════════════════════════════════════════════════════════════════════
 //  CONSUMO TEÓRICO DE QUÍMICO — Etapa 4 (parte 2) do roadmap de CRM, 2026-08-13
-//  Referência trazida pelo Marcos (pesquisa externa, documento completo em
+//  Referência trazida pela gestão (pesquisa externa, documento completo em
 //  docs/referencia-consumo-quimico-piscinas-2026-08-12.md). T_dias =
 //  Q_embalagem / (q × V); q = d/A pros clorados. `d` fixado na referência
 //  "verão/externa/uso moderado/estabilizada" (2,0 g Cl₂/m³/dia) — os
@@ -14482,7 +14479,6 @@ function renderLocaisTab(){
       acoesHtml=`
         <button class="tb" onclick="abrirVisRelatorio('${vistoria.id}')" title="Ver relatório PDF" style="font-size:12px;padding:5px 10px">📄 Relatório</button>
         <button class="tb" onclick="editarVistoria('${vistoria.id}')" title="Reabre a vistoria preenchida para corrigir/completar — salva no mesmo relatório" style="font-size:12px;padding:5px 10px;background:var(--blue-bg);color:var(--blue);border-color:var(--blue-bg)">✏️ Refazer</button>
-        <button class="tb" onclick="reenviarEmailVistoria('${vistoria.id}')" title="Reenviar e-mail">✉️</button>
         ${!isTecnico?`<button class="tb" onclick="desfazerVistoriaLocal('${vistoria.id}')" title="Apagar esta visita do mês (volta a pendente)" style="font-size:12px;padding:5px 10px;color:var(--red)">🗑️ Desfazer</button>`:''}`;
     } else if(ativo){
       acoesHtml=`<button class="btn-primary" style="padding:7px 14px;font-size:13px;white-space:nowrap" onclick="iniciarVistoriaPlena('${loc.id}')">🔍 Fazer Vistoria</button>`;
@@ -15792,8 +15788,6 @@ async function salvarVistoria(){
         }
       })();
     } else if(emailResp && !emailJSConfigurado()){
-      if(stEl) stEl.textContent = '⚠️ Configure o EmailJS em Empresa → E-mail Automático para enviar';
-      toast('⚠️ EmailJS não configurado — e-mail não enviado');
     }
     // Sem e-mail, o PDF também é gerado e guardado na tela Arquivos (com e-mail, o envio já gera)
     if(!(emailResp && emailJSConfigurado())) setTimeout(()=>{ gerarEUploadPDFVistoria(rec).catch(e=>console.warn('[pdf vistoria]',e?.message||e)); }, 1500);
@@ -15916,7 +15910,7 @@ async function finalizarVistoria(){
 }
 async function _finalizarVistoriaProsseguir(){
   _finalizandoVis=true;
-  // Achado real (27/08, print do Marcos: tela mostrando Histórico e Meus
+  // Achado real (27/08, print da gestão: tela mostrando Histórico e Meus
   // Locais "misturados" depois de finalizar, travando até recarregar):
   // salvarVistoria() JÁ agenda seu próprio setTimeout(()=>visTab('locais'),600)
   // quando a vistoria veio de um plano recorrente (window._visLocalId) — e
@@ -16061,7 +16055,7 @@ function renderVisHistorico(){
           ${cnt.bom?`<span class="vis-hist-badge" style="background:var(--green-bg);color:var(--green)">✅ ${cnt.bom}</span>`:''}
         </div>
         <div class="vis-hist-botoes">
-          ${v.email_responsavel?`<button class="tb" title="Reenviar e-mail" onclick="event.stopPropagation();reenviarEmailVistoria('${v.id}')" style="font-size:11px;background:var(--blue-bg);color:var(--blue);border-color:var(--blue-bg)">📧</button>`:''}
+          
           <button class="tb" title="Enviar resumo via WhatsApp" onclick="event.stopPropagation();enviarWAResumoVistoria('${v.id}')" style="font-size:11px;background:var(--wa-light,#dcfce7);color:var(--wa);border-color:var(--wa-light,#dcfce7)">💬</button>
           <button class="tb" title="Editar / refazer vistoria" onclick="event.stopPropagation();editarVistoria('${v.id}')" style="font-size:11px;background:var(--blue-bg);color:var(--blue);border-color:var(--blue-bg)">✏️</button>
           ${(!eTecnico() && (cnt.critico||cnt.atencao))?`<button class="tb" title="Gerar orçamento com os itens críticos e de atenção desta vistoria" onclick="event.stopPropagation();orcarDaVistoria('${v.id}')" style="font-size:11px;background:var(--c1);color:white;border-color:var(--c1);font-weight:700">💰 Orçar ${cnt.critico+cnt.atencao}</button>`:''}
@@ -16795,11 +16789,11 @@ function editarVistoria(id){
 // ══════════════════════════════════════════════════
 
 function emailJSConfigurado(){
-  return !!(CFG.emailjs_pubkey && CFG.emailjs_service && CFG.emailjs_template);
+  return false; // a Forthemp não usa e-mail automático: nada sai do sistema por aqui
 }
 
 function initEmailJS(){
-  if(CFG.emailjs_pubkey){
+  if(emailJSConfigurado()){
     try{ emailjs.init({ publicKey: CFG.emailjs_pubkey }); }catch(e){ console.warn('[initEmailJS] init falhou:',e?.message||e); }
   }
 }
@@ -17079,7 +17073,7 @@ async function testarEmailJS(){
   const testVis={
     cliente:'TESTE VISTORIA', local:'Endereço de teste', data:_hojeLocal(),
     hora:'09:00', tecnico: s?.nome||'Técnico', mes_ref:_hojeLocal().slice(0,7),
-    hora_checkin:'09:00', hora_checkout:'10:30', obs_geral:'E-mail de teste do sistema Fluxa.',
+    hora_checkin:'09:00', hora_checkout:'10:30', obs_geral:'E-mail de teste do sistema Forthemp.',
     email_responsavel: (document.getElementById('ejs-test-email')?.value||'').trim(),
     equipamentos:[
       {id:'motobomba',nome:'Motobomba Principal',emoji:'⚙️',status:'bom',obs:'Funcionando normalmente',fotos:[]},
@@ -17776,7 +17770,7 @@ function _entregarPelaOS(osId){
   if(orc && orc.status==='aprovado') entregarOrcamento(orc,'os');
 }
 // Este é o atalho de 1 toque (Minhas OS) — NÃO passa pelo check-in/check-out
-// do formulário, então nada de obs/materiais/fotos é capturado aqui. Marcos
+// do formulário, então nada de obs/materiais/fotos é capturado aqui. gestão
 // relatou (17/08) achar que informação estava se perdendo nesse fluxo — este
 // é exatamente o ponto: um técnico apressado toca "Concluir" na lista sem
 // nunca abrir a OS, e ela fica marcada como pronta sem nenhum registro do que
@@ -17839,7 +17833,7 @@ function _concluirOSNucleo(osId, extra){
     const i=lista.findIndex(x=>x.id===osId);
     if(i>=0){ lista[i]={...lista[i], ...(extra||{}), status:'concluido'}; lsSet('fluxa_os_hist',JSON.stringify(lista.slice(0,200))); }
   }catch(e){ console.warn('[_concluirOSNucleo local]',e?.message||e); }
-  // Achado 20/08 (Marcos: OS marcada como concluída "não tá fazendo a
+  // Achado 20/08 (gestão: OS marcada como concluída "não tá fazendo a
   // alteração" — continuava atrasada depois de recarregar): dbUpdate NUNCA
   // rejeita numa falha de query (só num erro de rede) — resolve com
   // {error:...}, que este `.catch()` sozinho nunca via. A OS parecia
@@ -17864,7 +17858,7 @@ function _concluirOSNucleo(osId, extra){
   return os;
 }
 // Toast comum ao concluir OS (atalho e check-out) — quando a OS veio de um
-// orçamento, oferece ir direto pro Histórico de Orçamentos: Marcos relatou
+// orçamento, oferece ir direto pro Histórico de Orçamentos: gestão relatou
 // (17/08) que depois de concluir não tinha caminho nenhum de volta pra lá.
 function _toastOSConcluida(os, msgBase){
   msgBase = msgBase || '✅ OS concluída · estoque baixado automaticamente';
@@ -19654,7 +19648,7 @@ function _ofRecepcaoAbrir(){
   const avisoEl=document.getElementById('of-retrabalho-aviso'); if(avisoEl){ avisoEl.style.display='none'; avisoEl.innerHTML=''; }
   renderOfChecklist(); renderOfFotosSlots();
 }
-// Origem "garantia de fabricante" (decisão do Marcos: só RASTREIO, sem
+// Origem "garantia de fabricante" (decisão da gestão: só RASTREIO, sem
 // cobrança/recebimento formal) pede fabricante/protocolo/NF; origem
 // "OS de campo" (Fase 7) pede o vínculo com qual OS foi — as outras
 // combinações não têm campo extra pra mostrar.
@@ -19671,7 +19665,7 @@ function _ofToggleCamposFabricante(origem){
 // checklist de vistoria (4 estados), que avalia funcionamento; aqui é só
 // registrar o que já veio danificado.
 //
-// Feedback do Marcos (18/08): bomba, sauna e trocador de calor têm avarias
+// Feedback da gestão (18/08): bomba, sauna e trocador de calor têm avarias
 // bem diferentes entre si — um checklist único não é assertivo pra todos.
 // BASE = universal a qualquer equipamento elétrico (todo item tem carcaça,
 // cabo/plugue, acessórios). POR_TIPO = 1-2 itens extras específicos do
@@ -20314,7 +20308,7 @@ function _ofCobrarAprovacao(){
   document.getElementById('of-lista')?.scrollIntoView({behavior:'smooth', block:'start'});
 }
 
-// ── Quadro ↔ Histórico (a pedido do Marcos, 17/08) — mesma lista de dados,
+// ── Quadro ↔ Histórico (a pedido da gestão, 17/08) — mesma lista de dados,
 // duas formas de olhar: o quadro é "o que está acontecendo agora" (por
 // status); o histórico é "o que já foi feito" — tabela com o número do
 // reparo em destaque (ele pediu isso explicitamente), cliente, equipamento
@@ -20416,7 +20410,7 @@ function _ofCorBordaCard(o){
 }
 // Valor do reparo nos cards de "aguardando aprovação"/"pronto" — é o que
 // está sendo cobrado ou o que está pronto pra faturar. Garantia de
-// fabricante não gera cobrança (decisão do Marcos, só rastreio), então
+// fabricante não gera cobrança (decisão da gestão, só rastreio), então
 // mostra isso em vez de um valor que nunca vai existir.
 function _ofValorCardHtml(o){
   if(!['aguardando_aprovacao','pronto'].includes(o.status)) return '';
@@ -21030,7 +21024,7 @@ function _ofFichaRetrabalhoHtml(o){
   if(o.retrabalho_de){
     const orig=(todosOficinaReparos||[]).find(x=>x.id===o.retrabalho_de);
     const num=orig?('OF-'+String(orig.numero||'').padStart(5,'0')):'—';
-    // Decisão do Marcos (18/08, antes da 3h.4): garantia própria cobra mão
+    // Decisão da gestão (18/08, antes da 3h.4): garantia própria cobra mão
     // de obra SÓ SE o defeito mudou. Não dá pra automatizar o valor sem
     // risco (é julgamento do técnico se é o mesmo defeito ou não) — o
     // sistema só INFORMA a condição aqui; o preço final continua sendo
@@ -21070,7 +21064,7 @@ function _ofFichaFotosHtml(o){
 // citando o OF-##### sozinho).
 //
 // NÃO calcula "quanto custa uma hora da oficina" — isso depende de um
-// número que só o Marcos tem (pró-labore do técnico + custo fixo da
+// número que só a gestão tem (pró-labore do técnico + custo fixo da
 // bancada ÷ horas produtivas), não é inferível dos dados existentes.
 function _ofHorasSugeridasEmReparo(o){
   const logs=(_ofStatusLog||[]).filter(l=>l.reparo_id===o.id).sort((a,b)=>String(a.data).localeCompare(String(b.data)));
@@ -21398,7 +21392,7 @@ function _ofEntregaFotos(o){
 // Achado na revisão da 3h.5 (QA, 19/08): reparo CANCELADO (cliente recusou
 // o orçamento) mostrava o valor do orçamento INTEIRO recusado como "em
 // aberto" na entrega — contradiz FLUXO-OFICINA.md ("a entrega acontece
-// igual, só sem cobrança de serviço"). Decisão do Marcos: permite cobrar
+// igual, só sem cobrança de serviço"). Decisão da gestão: permite cobrar
 // uma TAXA DE DIAGNÓSTICO (valor livre, pode ser R$0), nunca o valor do
 // serviço recusado.
 function _ofEntregaRequisitosStatus(o){
@@ -21541,7 +21535,7 @@ async function _ofSalvarGarantiaEntrega(reparoId){
 }
 // Taxa de diagnóstico na entrega de um reparo CANCELADO (cliente recusou o
 // orçamento) — nunca o valor do serviço recusado, só uma taxa livre (achado
-// da revisão de QA da 3h.5, decisão do Marcos: 19/08). Zero é uma resposta
+// da revisão de QA da 3h.5, decisão da gestão: 19/08). Zero é uma resposta
 // válida ("sem cobrança"), por isso o requisito olha != null, não > 0.
 async function _ofSalvarTaxaEntrega(reparoId){
   const raw=(gV('of-entrega-taxa')||'').replace(',','.');
@@ -21595,7 +21589,7 @@ async function _ofConfirmarEntrega(reparoId){
 // orcamentos_oficina — a tabela já traz numeração, assinatura com hash
 // anti-adulteração, aprovação/recusa, baixa de estoque e, principalmente,
 // integração PRONTA com o Portal do Cliente. A decisão de "tabela nova" do
-// Marcos foi sobre o TICKET de reparo (estados de bancada, muito diferente
+// gestão foi sobre o TICKET de reparo (estados de bancada, muito diferente
 // de OS de campo) — não sobre orçamento, cujo ciclo de vida é idêntico
 // entre campo e oficina. Só precisa saber discriminar um do outro: a mera
 // presença de oficina_reparo_id já faz isso, sem precisar de coluna

@@ -1,10 +1,9 @@
 // Altere este número a cada novo deploy para forçar atualização em todos os dispositivos
 // (não é mais obrigatório: o index.html detecta novas versões sozinho via ETag/Last-Modified)
-const CACHE = 'fluxa-v291';
+const CACHE = 'fluxa-v292';
 
 const URLS = [
   'libs/supabase.min.js',
-  'libs/emailjs.min.js',
   'libs/html2pdf.bundle.min.js',
   'libs/chart.umd.min.js',
   'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap',
@@ -123,7 +122,7 @@ function _swSalvarNotificacao(data){
 }
 
 self.addEventListener('push', e => {
-  let data = { title: 'Fluxa', body: 'Você tem uma notificação nova.', url: '/' };
+  let data = { title: 'Forthemp', body: 'Você tem uma notificação nova.', url: '/' };
   try { if (e.data) data = { ...data, ...e.data.json() }; } catch (err) {}
   e.waitUntil(
     Promise.all([

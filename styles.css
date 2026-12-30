@@ -127,7 +127,7 @@
        handoff (era 220px). */
     .sidebar{position:fixed;top:calc(56px + env(safe-area-inset-top));left:0;bottom:0;width:var(--sidebar-w);background:var(--nav-bg);z-index:150;transition:width .2s ease;overflow:hidden;border-right:none;display:flex;flex-direction:column;padding:18px 0 14px}
     .sidebar.collapsed{width:var(--sidebar-c)}
-    /* Responsividade em notebooks (18/08, feedback do Marcos: "muito
+    /* Responsividade em notebooks (18/08, feedback da gestão: "muito
        apertado" no Mac com tela menor). A sidebar expandida fica em 240px
        fixo do jeito que virou drawer no mobile (680px) até o topo — num
        notebook de 1280-1440px isso come 17-19% da largura útil sozinho,
@@ -228,7 +228,7 @@
     /* ── PAGES ── */
     .page{display:none}.page.on{display:block}
     .wrap{max-width:1200px;margin:0 auto;padding:22px 14px 80px}
-    /* Responsividade em monitores grandes (18/08, feedback do Marcos: "fica
+    /* Responsividade em monitores grandes (18/08, feedback da gestão: "fica
        muito espaço em branco sem utilização" no monitor externo). Medido
        antes de mexer: com --sidebar-w fixo em 240px, um monitor 1920px
        sobrava 240px de margem morta de CADA lado do .wrap (1200px preso
@@ -350,7 +350,7 @@
     .rd-thead{display:grid;gap:12px;padding:9px 18px;background:var(--bg-app);border-bottom:1px solid var(--line)}
     .rd-th{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3);position:relative}
     .rd-th.rd-num{text-align:right}
-    /* Colunas redimensionáveis (19/08, pedido do Marcos — Estoque/OS
+    /* Colunas redimensionáveis (19/08, pedido da gestão — Estoque/OS
        cortando conteúdo) — alça invisível na borda direita do cabeçalho,
        só um traço aparece ao passar o mouse ou arrastar. */
     .rd-col-resize{position:absolute;top:0;right:-6px;width:12px;height:100%;cursor:col-resize;z-index:3;touch-action:none}
@@ -584,7 +584,7 @@
        escondia `.ins-kpis` em QUALQUER tela, não só Insights — a 3i.3
        (19/08) reaproveitou a mesma classe pros 4 KPIs de Histórico de
        Orçamentos (#orc-kpis-novo), que não tem hero mobile equivalente;
-       resultado real, achado testando o pedido do Marcos de subir os
+       resultado real, achado testando o pedido da gestão de subir os
        indicadores pro topo: no celular eles simplesmente sumiam por
        inteiro, "Pipeline aberto" e os outros 3 nunca apareciam em lugar
        nenhum. Escopado só pro Insights — Histórico de Orçamentos volta a
@@ -1589,7 +1589,7 @@
     .vis-hist-botoes{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
     /* Mobile: nome/local do cliente espremido contra até 7 botões de ação
        (📧💬✏️💰🗳️👁📥✕) na mesma linha quebrava o texto quase letra por
-       letra (achado real, print do Marcos no emulador Android — a lista
+       letra (achado real, print da gestão no emulador Android — a lista
        de vistorias é a tela mais usada em campo). Empilha o card: texto
        ocupa a largura toda em cima, botões numa linha própria embaixo,
        com espaço de sobra pra quebrar em 2 linhas sem espremer o nome. */

@@ -22,7 +22,6 @@
   </script>
   <!-- Bibliotecas hospedadas localmente (libs/ vendorizadas) — sem dependência de CDN -->
   <script src="libs/supabase.min.js"></script>
-  <script src="libs/emailjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <!-- Instrument Sans (redesign 13/08, handoff design_handoff_fluxa_redesign) —
        troca a Inter em todo o app de uma vez (token global, não por tela). -->
@@ -45,7 +44,7 @@
   <div style="font-size:40px;margin-bottom:12px">⚠️</div>
   <div style="font-size:18px;font-weight:600;margin-bottom:10px">Este navegador está desatualizado</div>
   <div style="font-size:14px;line-height:1.5;max-width:340px;opacity:.85">
-    O Fluxa não consegue abrir neste aparelho porque o navegador (ou o
+    O sistema não consegue abrir neste aparelho porque o navegador (ou o
     "Android System WebView") está numa versão muito antiga.<br><br>
     Abra a Play Store, atualize o <b>Android System WebView</b> e o
     <b>Google Chrome</b>, e tente de novo.
@@ -75,7 +74,7 @@
       <img id="login-logo-img" class="login-brand-logo" alt="" style="display:none">
       <div class="login-brand-initials" id="login-brand-initials">F</div>
       <div class="login-brand-tx">
-        <span class="login-brand-name" id="login-brand-name">Fluxa</span>
+        <span class="login-brand-name" id="login-brand-name">Forthemp</span>
         <span class="login-brand-sub" id="login-brand-sub">Sistema de gestão</span>
       </div>
     </div>
@@ -211,7 +210,7 @@
         <div class="notif-corpo" id="notif-corpo"></div>
       </div>
     </div>
-    <!-- Achado real (26/08, pedido do Marcos): avatar e o ⚙️ ao lado faziam a
+    <!-- Achado real (26/08, pedido da gestão): avatar e o ⚙️ ao lado faziam a
          MESMA coisa (os dois chamavam toggleGear()) — dois controles adjacentes
          pro mesmo menu. Avatar virou só indicador de "quem está logado" (sem
          onclick/cursor de botão); ⚙️ é o único jeito de abrir o menu aqui. -->
@@ -244,7 +243,7 @@
      esconde por id, não por posição no DOM. Os atalhos temporários de criar
      Orçamento/OS saíram — o botão primário abaixo já cobre "criar orçamento"
      em qualquer tela, e "Nova OS" já existe na barra de Ordens de Serviço.
-     Grupos por uso real informado pelo Marcos (14/08), não mais por "o que a
+     Grupos por uso real informado pela gestão (14/08), não mais por "o que a
      tela é": Dia a dia / Operação / Cadastros e análise. "Resultado" foi
      absorvido por "Hoje" na Fase 4 (13/08) — Financeiro/DRE/Análise de
      clientes saíram da tela (não estão no handoff) e ficam sem lugar
@@ -453,7 +452,7 @@
       </div>
       <div class="steps">
         <div class="step"><div class="sn">1</div><div class="sb"><strong>Crie conta no Supabase</strong><p>Acesse <a href="https://supabase.com" target="_blank" style="color:var(--c1)">supabase.com</a> → "Start your project" → login com Google.</p></div></div>
-        <div class="step"><div class="sn">2</div><div class="sb"><strong>Crie um projeto</strong><p>New Project → nome <b>fluxa-orcamentos</b> → região <b>South America (São Paulo)</b>.</p></div></div>
+        <div class="step"><div class="sn">2</div><div class="sb"><strong>Crie um projeto</strong><p>New Project → nome <b>forthemp</b> → região <b>South America (São Paulo)</b>.</p></div></div>
         <div class="step"><div class="sn">3</div><div class="sb"><strong>Execute o SQL no Supabase</strong><p>SQL Editor → New query → cole e execute:</p>
           <code id="sql-code">-- carregando…</code>
         </div></div>
@@ -478,7 +477,7 @@
       <div class="rd-card-title" style="margin-bottom:12px">Identidade da Empresa</div>
 
       <div class="row">
-        <div class="rd-field"><span class="rd-field-lbl">Nome da Empresa</span><input type="text" class="rd-field-box" id="cfg-nome" placeholder="Ex: Fluxa Piscinas" oninput="previewCfg()"></div>
+        <div class="rd-field"><span class="rd-field-lbl">Nome da Empresa</span><input type="text" class="rd-field-box" id="cfg-nome" placeholder="Ex: Forthemp Piscinas" oninput="previewCfg()"></div>
         <div class="rd-field"><span class="rd-field-lbl">Subtítulo / Segmento</span><input type="text" class="rd-field-box" id="cfg-sub" placeholder="Ex: Manutenção de Piscinas" oninput="previewCfg()"></div>
       </div>
       <div class="row f1">
@@ -610,8 +609,8 @@
       <button type="button" class="rd-btn rd-btn-primary" onclick="salvarEmpresa()">Salvar Configurações</button>
     </div>
 
-    <!-- ══ EMAIL AUTOMÁTICO ══ -->
-    <div class="rd-card">
+    <!-- ══ EMAIL AUTOMÁTICO (desligado) ══ -->
+    <div class="rd-card" style="display:none">
       <div class="rd-card-title" style="margin-bottom:4px">E-mail Automático de Vistoria</div>
       <p style="font-size:13px;color:var(--gray);margin-bottom:14px">
         Configure o <strong>EmailJS</strong> para enviar o relatório de vistoria automaticamente ao síndico/responsável.
@@ -988,7 +987,7 @@
     <datalist id="svc-prod-list"></datalist>
     <div id="svc-aviso-vinculo" style="display:none;font-size:12px;margin:6px 0 2px"></div>
       <button class="btn-add" onclick="addSvc('','')">＋ Adicionar serviço</button>
-      <!-- Pedido do Marcos (14/08): nem sempre o cliente deve ver o preço de
+      <!-- Pedido da gestão (14/08): nem sempre o cliente deve ver o preço de
            cada item — só o total. Não muda o cálculo (upd() continua igual),
            só o que aparece no PDF (preencherDocOrc). -->
       <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;color:var(--c2);margin:10px 0">
@@ -1284,7 +1283,7 @@
 
     <div class="card">
       <div class="ct">Fotos</div>
-      <!-- Dois grids (20/08) — pedido do Marcos: o relatório pro cliente
+      <!-- Dois grids (20/08) — pedido da gestão: o relatório pro cliente
            precisa destacar antes/depois, e isso só funciona se a captura já
            separar na hora, sem exigir que o técnico marque etiqueta depois.
            Mesma classe CSS de sempre (fotos-orc-grid), sem CSS novo. -->
@@ -1498,10 +1497,10 @@
 <div class="page" id="page-history">
   <div class="wrap">
     <!-- Indicadores + Resumo do período subiram pro topo (20/08, pedido
-         direto do Marcos — "são indicadores que precisam estar aparentes,
+         direto da gestão — "são indicadores que precisam estar aparentes,
          coloque eles pra cima"). Tinham sido postos ABAIXO da lista na
          Fase 5/3i.3 (lista = fila de trabalho, indicador = leitura), mas
-         a posição de card nesta tela já foi decidida "o que o Marcos
+         a posição de card nesta tela já foi decidida "o que a gestão
          falar por último" antes (ver Insights, 13/08) — sem resistência,
          moveu de novo. -->
     <!-- Tarefa 3i.3 (19/08): Total Emitido/Aprovados/Ticket Médio (bloco
@@ -2145,7 +2144,7 @@
         </div>
       </div>
     </div>
-    <!-- SIGNATURES — só o técnico (pedido do Marcos, 27/08: a assinatura do
+    <!-- SIGNATURES — só o técnico (pedido da gestão, 27/08: a assinatura do
          responsável/síndico nunca teve captura digital — era só uma linha em
          branco pra assinar no papel — e não é necessária no relatório). -->
     <div class="pd-sig-area">
@@ -2278,7 +2277,7 @@
 
     <div id="os-kpis-novo" style="margin-bottom:16px"></div>
 
-    <!-- id próprio (20/08, achado real via print do Marcos: "0 agendadas
+    <!-- id próprio (20/08, achado real via print da gestão: "0 agendadas
          hoje" deixava #os-carga-tec vazio/escondido, mas a coluna direita
          de 340px do grid continuava reservada — vão morto do lado direito
          da tela). _renderCargaTecnico alterna .no-right-panel aqui pra
@@ -2333,7 +2332,7 @@
           <div class="fl"><label>CNPJ (opcional)</label><input type="text" id="cli-new-cnpj" placeholder="00.000.000/0001-00" inputmode="numeric"></div>
         </div>
         <div class="row" style="margin-bottom:12px">
-          <div class="fl"><label>E-mail do Responsável / Síndico <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--gray)">(para relatórios automáticos)</span></label><input type="email" id="cli-new-email" placeholder="sindico@condominio.com.br"></div>
+          <div class="fl"><label>E-mail do Responsável / Síndico <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--gray)">(opcional)</span></label><input type="email" id="cli-new-email" placeholder="sindico@condominio.com.br"></div>
           <div class="fl"><label>Tipo de Local</label>
             <select id="cli-new-tipo" style="width:100%;padding:9px 12px;border:1.5px solid var(--gray-mid);border-radius:8px;font-size:14px;font-family:'Instrument Sans',sans-serif;outline:none">
               <option value="">Residência</option>
@@ -2748,7 +2747,7 @@
 <div class="qr-modal-bg" id="prod-modal" style="display:none" onclick="if(event.target===this)fecharProdutoModal()">
   <div class="card" style="max-width:560px;width:92%;max-height:88vh;overflow:auto">
     <div class="ct" id="prod-modal-titulo">Novo produto <button onclick="fecharProdutoModal()" aria-label="Fechar" style="background:none;border:none;cursor:pointer;color:var(--gray);font-size:18px;font-weight:700;float:right;line-height:1">×</button></div>
-    <!-- Barra de ações do produto (Fase 7, revisão 13/08 — a pedido do Marcos,
+    <!-- Barra de ações do produto (Fase 7, revisão 13/08 — a pedido da gestão,
          a lista de Estoque virou a tabela densa do handoff igual às outras
          telas; os botões que viviam na linha (Entrada/Saída/Corrigir/Reserva/
          Transferir/Histórico) se mudaram pra cá, montados por
@@ -3056,7 +3055,7 @@
           </div>
         </div>
       </div>
-      <!-- Só rastreio (decisão do Marcos) — sem cobrança/recebimento formal
+      <!-- Só rastreio (decisão da gestão) — sem cobrança/recebimento formal
            do fabricante ainda, por isso texto livre, não um fluxo financeiro.
            3 campos não cabem na grade de 2 colunas da linha acima — bloco
            próprio, largura cheia, quando a origem é garantia de fabricante. -->
@@ -3404,7 +3403,7 @@
           </div>
           <div class="fl"><label>Mês de Referência</label><input type="month" id="vis-mes-ref"></div>
         </div>
-        <div class="row" id="vis-email-row">
+        <div class="row" id="vis-email-row" style="display:none">
           <div class="fl">
             <label>E-mail do Responsável / Síndico <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--gray)">(relatório enviado automaticamente ao salvar)</span></label>
             <input type="email" id="vis-email-resp" placeholder="sindico@condominio.com.br">
@@ -3488,7 +3487,7 @@
       </div>
 
       <!-- Assinatura do técnico (24/08) — confirma que o técnico realizou a
-           vistoria no local, obrigatória para finalizar (decisão do Marcos).
+           vistoria no local, obrigatória para finalizar (decisão da gestão).
            Mesmo mecanismo de canvas já usado em orçamento/oficina
            (initSigCanvas/limparAssinatura), confirmação própria. -->
       <div class="rd-card" id="vis-assinatura-card">
@@ -3931,7 +3930,7 @@
       </div>
     </div>
     <!-- Ponte pro caminho "editar antes de criar" (gerarOS_deOrc, botão "Gerar
-         OS" na tela do orçamento) — pedido do Marcos (19/08): manter os dois
+         OS" na tela do orçamento) — pedido da gestão (19/08): manter os dois
          caminhos, só deixar claro que são modos diferentes da MESMA ação, não
          duas coisas competindo. -->
     <div id="aprov-os-editar-row" style="text-align:center;margin-bottom:14px">
@@ -4040,8 +4039,8 @@
 
 </main><!-- /#main-content -->
 
-<!-- ══ Banner: instalar o Fluxa como app (Fase A, porte do FluxaSaas-/v2) ══ -->
-<div class="pwa-install-banner" id="pwa-install-banner" role="complementary" aria-label="Instalar o Fluxa">
+<!-- ══ Banner: instalar o sistema Forthemp como app (Fase A, porte do FluxaSaas-/v2) ══ -->
+<div class="pwa-install-banner" id="pwa-install-banner" role="complementary" aria-label="Instalar o sistema Forthemp">
   <span class="pwa-install-icon" aria-hidden="true">📲</span>
   <div class="pwa-install-txt" id="pwa-install-body"></div>
   <button class="pwa-install-btn" id="pwa-install-btn" style="display:none">Instalar</button>
@@ -4049,10 +4048,10 @@
 </div>
 
 <!-- ══ Bloqueio biométrico (Fase B) — só aparece se o aparelho já tem credencial registrada ══ -->
-<div class="biometric-lock-overlay" id="biometric-lock-overlay" role="dialog" aria-modal="true" aria-label="Desbloquear o Fluxa">
+<div class="biometric-lock-overlay" id="biometric-lock-overlay" role="dialog" aria-modal="true" aria-label="Desbloquear o sistema Forthemp">
   <div class="biometric-lock-card">
     <div class="biometric-lock-icon" aria-hidden="true">🔒</div>
-    <div class="biometric-lock-titulo" id="biometric-lock-titulo">Fluxa bloqueado</div>
+    <div class="biometric-lock-titulo" id="biometric-lock-titulo">Forthemp bloqueado</div>
     <div class="biometric-lock-sub" id="biometric-lock-status">Toque abaixo pra desbloquear.</div>
     <button class="btn-primary" style="width:100%;margin-top:18px" onclick="fluxaDesbloquearBiometria()">🔓 Desbloquear</button>
     <button class="biometric-lock-outro" onclick="fluxaUsarOutroLogin()">Entrar de outro jeito</button>

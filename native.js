@@ -122,7 +122,7 @@ async function _fluxaAvaliarBannerInstalar(){
     if (plataforma === 'android' && !_fluxaInstallEvent){ el.classList.remove('on'); return; }
     const corpo = document.getElementById('pwa-install-body');
     const btn = document.getElementById('pwa-install-btn');
-    const nomeApp = (typeof esc === 'function' && typeof CFG !== 'undefined' && CFG.nome) ? esc(CFG.nome) : 'Fluxa';
+    const nomeApp = (typeof esc === 'function' && typeof CFG !== 'undefined' && CFG.nome) ? esc(CFG.nome) : 'Forthemp';
     if (plataforma === 'ios'){
       corpo.innerHTML = `Toque em <b>⬆️ Compartilhar</b> e depois em <b>"Adicionar à Tela de Início"</b> pra abrir o ${nomeApp} como app, com tela cheia.`;
       btn.style.display = 'none';
@@ -140,7 +140,7 @@ async function _fluxaAvaliarBannerInstalar(){
   // Já instalado — até 3 estados possíveis, nunca dois ao mesmo tempo:
   // 1) notificação nunca pedida (Fase C)  2) biometria disponível e não
   // ativada (Fase B)  3) nada a oferecer.
-  if ('Notification' in window){
+  if (FLUXA_VAPID_PUBLIC_KEY && 'Notification' in window){
     if (Notification.permission === 'granted'){ if (typeof fluxaInscreverPush === 'function') fluxaInscreverPush(); }
     else if (Notification.permission !== 'denied' && !_pwaDismissAtivo()){
       const corpo = document.getElementById('pwa-install-body');
@@ -161,7 +161,7 @@ async function _fluxaAvaliarBannerInstalar(){
     if (disponivel){
       const corpo = document.getElementById('pwa-install-body');
       const btn = document.getElementById('pwa-install-btn');
-      const nomeApp2 = (typeof esc === 'function' && typeof CFG !== 'undefined' && CFG.nome) ? esc(CFG.nome) : 'Fluxa';
+      const nomeApp2 = (typeof esc === 'function' && typeof CFG !== 'undefined' && CFG.nome) ? esc(CFG.nome) : 'Forthemp';
       corpo.innerHTML = `Ative o desbloqueio por Face ID/digital pra abrir o ${nomeApp2} mais rápido — e mais seguro se alguém pegar seu aparelho.`;
       btn.style.display = '';
       btn.textContent = 'Ativar';
@@ -188,7 +188,7 @@ function _urlBase64ParaUint8Array(base64String){
 
 // Chave pública VAPID — segura pra ficar no cliente (é a metade pública do
 // par; a privada mora só na Edge Function, nunca sai do servidor).
-const FLUXA_VAPID_PUBLIC_KEY = 'BAnQvDYnMkgO4GNitkktuivbK42z_sKlBGIIA7YRez3UvuXi55_gtClv3vgaCQ_rbJb0K2oNzkvUhP75ytSijk4';
+const FLUXA_VAPID_PUBLIC_KEY = ''; // avisos no celular desligados: exigem chave e envio próprios da Forthemp
 
 async function fluxaAtivarNotificacoes(){
   try{
@@ -204,7 +204,7 @@ async function fluxaAtivarNotificacoes(){
 // e atualiza nome/perfil/loja (podem ter mudado desde a última inscrição);
 // nunca duplica.
 async function fluxaInscreverPush(){
-  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
+  if (!FLUXA_VAPID_PUBLIC_KEY || !('serviceWorker' in navigator) || !('PushManager' in window)) return false;
   const sess = typeof getSessao === 'function' ? getSessao() : null;
   if (!sess || !sess.nome || typeof db === 'undefined' || !db) return false;
   try{
@@ -351,7 +351,7 @@ async function fluxaAtivarBiometria(){
     const cred = await navigator.credentials.create({
       publicKey: {
         challenge: crypto.getRandomValues(new Uint8Array(32)),
-        rp: { name: 'Fluxa' },
+        rp: { name: 'Forthemp' },
         user: {
           id: new TextEncoder().encode(sess.nome),
           name: sess.nome,
@@ -391,7 +391,7 @@ function mostrarTelaBloqueioBiometrico(){
   if (el) el.style.display = 'flex';
   const titulo = document.getElementById('biometric-lock-titulo');
   if (titulo){
-    const nomeApp = (typeof esc === 'function' && typeof CFG !== 'undefined' && CFG.nome) ? esc(CFG.nome) : 'Fluxa';
+    const nomeApp = (typeof esc === 'function' && typeof CFG !== 'undefined' && CFG.nome) ? esc(CFG.nome) : 'Forthemp';
     titulo.textContent = `${nomeApp} bloqueado`;
   }
 }
@@ -427,7 +427,7 @@ function fluxaUsarOutroLogin(){
 // O viewport meta (index.html, maximum-scale=1.0, user-scalable=no) já basta
 // no Android/Chrome — mas o Safari/WebKit, desde o iOS 10, IGNORA de propósito
 // essa restrição por acessibilidade (decisão da Apple, não bug deste app).
-// Achado real (26/08): o Marcos reportou que o double-tap/pinça continuava
+// Achado real (26/08): a gestão reportou que o double-tap/pinça continuava
 // dando zoom e desconfigurando a tela mesmo depois do fix do viewport — bate
 // exato com esse comportamento conhecido do WebKit, que só o meta tag não
 // resolve no iPhone.
