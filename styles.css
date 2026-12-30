@@ -1,0 +1,2264 @@
+    /* ── CSS VARIABLES (white-label via JS) ──
+       --c1/--c2 continuam trocáveis em runtime por empresa (CFG.cor/CFG.cor2,
+       ver app.js ~linha 418) — só o DEFAULT estático mudou pro azul do
+       redesign (13/08, handoff design_handoff_fluxa_redesign). Forthemp
+       continua laranja: o JS sobrescreve --c1 no boot antes da pessoa ver
+       qualquer coisa; o default aqui só importa pra quem ainda não tem CFG.cor
+       configurado, ou no instante antes do JS rodar. */
+    :root {
+      --c1: #0B62CE;
+      --c1-light: #E7F0FC;
+      --c1-mid: #CEE0F5;
+      --c1-hover: #084C9F;
+      --c1-press: #073C7E;
+      --c1-border: #9FC1EC;
+      --c2: #101720;
+      --c2b: #3d4a63;
+      --gray: #6b7280;
+      --gray-light: #f3f4f6;
+      --gray-mid: #e5e7eb;
+      --white: #fff;
+      --green: #16a34a; --green-bg: #dcfce7;
+      --red: #ef4444;   --red-bg: #fee2e2;
+      --yellow: #d97706; --yellow-bg: #fef3c7;
+      --blue: #3b82f6;  --blue-bg: #dbeafe;
+      --wa: #25D366; --wa2: #128C7E;
+      --r: 12px; --sh: 0 1px 4px rgba(0,0,0,.08);
+      --sidebar-w: 240px;
+      --sidebar-c: 52px;
+
+      /* ── Tokens novos do redesign (13/08) — aditivos, não substituem os
+         acima (que continuam usados pelas telas ainda não migradas). Cada
+         tela que for redesenhada passa a usar estes. ── */
+      /* Hierarquia de texto */
+      --tx2: #4E5867;  /* texto corrente */
+      --tx3: #6B7686;  /* texto secundário */
+      --tx4: #8D99A9;  /* texto terciário / placeholder */
+      /* Superfícies */
+      --bg-app: #F7F9FC;
+      --surface2: #EBEFF5;  /* painel secundário, prévia do PDF */
+      --line: #DFE5EE;      /* borda de cartão/tabela */
+      --line2: #EDF1F7;     /* divisória interna, fundo neutro de chip */
+      --frame-line: #D5DDE8;
+      --field-line: #C9D4E2;
+      --row-hl: #F5F9FF;    /* linha "exige ação agora" */
+      /* Navegação (fixa — não troca por empresa, só o item ativo usa --c1) */
+      --nav-bg: #0D131B;
+      --nav-item-bg: #1B2430;
+      --nav-tx: #B4C1D1;
+      --nav-tx2: #93A1B3;
+      --nav-tx-strong: #F2F6FB;
+      /* Status — distintos de --green/--red/--yellow (já usados em telas
+         antigas com outros hex); o redesign usa esta paleta específica */
+      --ok: #2F7D3A; --ok-bg: #E9F3EB;
+      --warn: #A6521A; --warn-dot: #C98A2E; --warn-bg: #FDF3E7; --warn-border: #F0DCC2; --warn-row: #FDF9F3;
+      --bad: #9C3A2E; --bad-bg: #FBEAE7;
+      --info: #1F5FA8; --info-bg: #E7F0FC;
+      /* Raios */
+      --r-lg: 14px; --r-sm: 8px; --r-xs: 6px; --r-pill: 999px;
+      /* Sombra — só a folha do PDF tem sombra no redesign; cartões usam borda */
+      --sh-pdf: 0 10px 24px -16px rgba(16,28,48,0.4);
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    /* Trava double-tap-zoom (26/08) — o viewport meta (user-scalable=no)
+       resolve no Android, mas o Safari/WebKit ignora essa restrição desde o
+       iOS 10 por acessibilidade; touch-action:manipulation é a via que o
+       WebKit respeita de verdade (desde a 9.3) pra remover o double-tap-zoom
+       sem depender do viewport. Pinch-zoom (2 dedos) é bloqueado à parte via
+       gesturestart em native.js — os dois juntos cobrem os dois gestos.
+       Regra aditiva ao *{margin/padding:0} da linha de cima, não substitui. */
+    html,body{touch-action:manipulation}
+    body{font-family:'Instrument Sans',sans-serif;background:var(--bg-app);color:var(--c2);min-height:100vh;padding-top:calc(56px + env(safe-area-inset-top));padding-left:var(--sidebar-w);transition:padding-left .2s ease;-webkit-font-smoothing:antialiased}
+    body.sbar-col{padding-left:var(--sidebar-c)}
+    body.no-sbar{padding-left:0}
+
+    /* ── HEADER ── */
+    .hdr{background:var(--c2);padding:env(safe-area-inset-top) 16px 0;display:flex;align-items:stretch;position:fixed;top:0;left:0;right:0;height:calc(56px + env(safe-area-inset-top));z-index:200;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+    /* flex-shrink:0 aqui + flex-shrink:0 em .hdr-right (nenhum lado cede
+       espaço) empurrava os ícones do cabeçalho (🔔/⚙️/avatar) pra FORA da
+       tela em celular sempre que a tagline da empresa era longa — achado
+       real, 26/08, com a tagline de produção da Forthemp ("Aquecedores e
+       Equipamentos para Piscina"): notificação/config/usuário ficavam
+       fisicamente inalcançáveis, sem nenhum aviso. Agora o bloco do logo
+       pode encolher e o texto trunca com "…" em vez de empurrar o resto
+       do cabeçalho pra fora — os ícones (que são a parte funcional) nunca
+       perdem espaço. */
+    .hdr-logo{display:flex;align-items:center;gap:10px;padding:10px 14px 10px 0;border-right:1px solid rgba(255,255,255,.1);flex-shrink:1;min-width:0;overflow:hidden}
+    .hdr-logo img{height:32px;width:32px;border-radius:6px;object-fit:cover;display:none;flex-shrink:0}
+    .hdr-logo img.has-logo{display:block}
+    .hdr-logo-text{display:flex;flex-direction:column;line-height:1;min-width:0;overflow:hidden}
+    .hdr-nome{font-size:18px;font-weight:800;color:var(--c1);letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .hdr-sub{font-size:8px;font-weight:700;color:rgba(255,255,255,.5);letter-spacing:3px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .hdr-right{margin-left:auto;display:flex;align-items:center;gap:8px;padding-left:8px;flex-shrink:0}
+    .db-dot{width:7px;height:7px;border-radius:50%;background:#6b7280;flex-shrink:0}
+    .db-dot.ok{background:#22c55e}.db-dot.err{background:var(--red)}
+    .db-txt{font-size:11px;font-weight:600;color:rgba(255,255,255,.4);white-space:nowrap}
+    .btn-sm{background:none;border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.6);border-radius:7px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Instrument Sans',sans-serif;transition:all .15s;white-space:nowrap}
+    .btn-sm:hover{background:rgba(255,255,255,.1);color:white}
+    .btn-gear{width:34px;height:34px;border-radius:9px;padding:0;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+    .gear-wrap{position:relative}
+    .gear-menu{position:absolute;top:calc(100% + 8px);right:0;background:white;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);min-width:220px;overflow:hidden;z-index:500;border:1px solid #e9ecef}
+    .gear-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:12px 16px;background:none;border:none;border-bottom:1px solid #f3f4f6;font-size:13px;font-weight:600;color:#374151;cursor:pointer;font-family:'Instrument Sans',sans-serif;text-align:left}
+    .gear-menu button:last-child{border-bottom:none}
+    .gear-menu button:hover{background:#f9fafb}
+    .gear-menu .gear-section{padding:8px 16px 4px;font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:1px}
+    .gear-menu .gear-status{padding:10px 16px;font-size:12px;color:#6b7280;border-bottom:1px solid #f3f4f6;display:flex;align-items:center;gap:8px}
+
+    /* ── SINO DE NOTIFICAÇÕES ── */
+    .notif-wrap{position:relative}
+    .notif-badge{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:var(--red);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:1;border:2px solid var(--c2)}
+    .notif-panel{position:absolute;top:calc(100% + 8px);right:0;background:white;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);width:340px;max-width:calc(100vw - 24px);overflow:hidden;z-index:500;border:1px solid #e9ecef}
+    .notif-tabs{display:flex;border-bottom:1px solid #f3f4f6}
+    .notif-tab{flex:1;padding:10px;background:none;border:none;font-size:12px;font-weight:700;color:#9ca3af;cursor:pointer;font-family:'Instrument Sans',sans-serif;border-bottom:2px solid transparent}
+    .notif-tab.on{color:var(--c1);border-bottom-color:var(--c1)}
+    .notif-tab:hover{color:var(--c2)}
+    .notif-corpo{max-height:400px;overflow-y:auto}
+    .notif-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #f9fafb}
+    .notif-item:last-child{border-bottom:none}
+    .notif-item-tit{font-size:12.5px;font-weight:700;color:var(--c2);line-height:1.3}
+    .notif-item-sub{font-size:11px;color:var(--gray);margin-top:2px;line-height:1.3}
+    .notif-item-acts{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex-shrink:0}
+    .notif-item-acts .tb{font-size:11px;padding:4px 9px}
+    .notif-vazio{padding:24px 16px;text-align:center;font-size:12.5px;color:var(--gray)}
+
+    /* ── SIDEBAR (redesign 13/08 — handoff design_handoff_fluxa_redesign) ──
+       Fundo escuro fixo (--nav-bg), não troca por empresa — só o item ativo
+       usa --c1 (esse sim branded por empresa). 240px de largura conforme
+       handoff (era 220px). */
+    .sidebar{position:fixed;top:calc(56px + env(safe-area-inset-top));left:0;bottom:0;width:var(--sidebar-w);background:var(--nav-bg);z-index:150;transition:width .2s ease;overflow:hidden;border-right:none;display:flex;flex-direction:column;padding:18px 0 14px}
+    .sidebar.collapsed{width:var(--sidebar-c)}
+    /* Responsividade em notebooks (18/08, feedback do Marcos: "muito
+       apertado" no Mac com tela menor). A sidebar expandida fica em 240px
+       fixo do jeito que virou drawer no mobile (680px) até o topo — num
+       notebook de 1280-1440px isso come 17-19% da largura útil sozinho,
+       sem ganho nenhum (rótulo de nav não precisa de mais espaço que
+       isso). Não é a virar drawer (perderia os rótulos sempre visíveis,
+       mudança maior de comportamento) — só mais estreita, devolvendo
+       ~20px pro conteúdo. 208px chegou a cortar "Ordens de Serviço" em
+       9px (medido via scrollWidth/clientWidth) — 220px foi o ponto sem
+       nenhum rótulo cortado, conferido nos itens mais longos do menu. */
+    @media(min-width:681px) and (max-width:1439px){ :root{ --sidebar-w: 220px; } }
+    .sidebar.s-hidden{display:none}
+
+    .snav-brand{padding:0 18px 18px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+    .snav-logo{width:30px;height:30px;border-radius:9px;background:var(--c1);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex-shrink:0}
+    .snav-brand-tx{display:flex;flex-direction:column;min-width:0;transition:opacity .15s,visibility .15s}
+    .snav-brand-nome{font-size:14px;font-weight:600;color:var(--nav-tx-strong);letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .snav-brand-sub{font-size:11px;color:var(--nav-tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sidebar.collapsed .snav-brand-tx{opacity:0;visibility:hidden}
+
+    /* Ação primária fixa (Tarefa 3, 14/08) — único destino de "criar" da
+       sidebar, mesma cor/hover do .rd-btn-primary do resto do app. */
+    .snav-primary{padding:0 12px 10px;flex-shrink:0}
+    .snav-primary-btn{width:100%;background:var(--c1);border:none;border-radius:10px;padding:9px 12px;display:flex;align-items:center;gap:9px;cursor:pointer;font-family:'Instrument Sans',sans-serif;transition:background .12s}
+    .snav-primary-btn:hover{background:var(--c1-hover)}
+    .snav-primary-btn:active{background:var(--c1-press)}
+    .snav-primary-label{font-size:13px;font-weight:600;color:#fff;white-space:nowrap;transition:opacity .15s,visibility .15s}
+    .sidebar.collapsed .snav-primary-btn{justify-content:center;padding:9px}
+    .sidebar.collapsed .snav-primary-label{opacity:0;visibility:hidden;width:0}
+
+    /* Bloco de atendimento — Balcão + Dar entrada (18/08, 3g, opção 9a).
+       Dois secundários 50/50 abaixo do primário; divisória separa o bloco
+       de "ações" do resto da navegação.
+       Achado 27/08: com o rótulo embaixo do ícone (flex-direction:column),
+       este bloco ficava ~50px de altura — quase o dobro de um item comum da
+       lista (.snb, ~32px) — "empurrando" a área rolável de navegação pra um
+       espaço menor em telas mais baixas (notebook). Ícone e rótulo lado a
+       lado (row) deixam a altura igual à do botão primário logo acima,
+       harmonizando o bloco inteiro com o resto da sidebar. */
+    .snav-secondary-row{display:flex;gap:6px;margin-top:6px}
+    .snav-secondary-btn{flex:1;background:#1B2430;border:none;border-radius:10px;padding:8px 6px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-family:'Instrument Sans',sans-serif;transition:background .12s}
+    .snav-secondary-btn:hover{background:#22303F}
+    .snav-secondary-btn:hover .snav-secondary-label{color:#F2F6FB}
+    .snav-secondary-label{font-size:11px;font-weight:600;color:#B4C1D1;white-space:nowrap;transition:opacity .15s,visibility .15s}
+    .snav-primary-divider{height:1px;background:#1B2430;margin:10px 12px 8px}
+    .sidebar.collapsed .snav-secondary-row{flex-direction:column}
+    .sidebar.collapsed .snav-secondary-btn{padding:9px;width:100%}
+    .sidebar.collapsed .snav-secondary-label{opacity:0;visibility:hidden;width:0}
+
+    /* Seletor de unidade real (Tarefa 3b) — <select> nativo transparente por
+       cima do bloco visual, do mesmo tamanho; abre a lista nativa de opções
+       e dispara trocarLojaAtiva() direto, sem passar pelo menu de Config. */
+    .snav-unit-wrap{padding:0 12px 14px;flex-shrink:0;position:relative}
+    .snav-unit{width:100%;background:var(--nav-item-bg);border-radius:10px;padding:9px 11px;display:flex;align-items:center;justify-content:space-between;color:var(--nav-tx2);font-family:'Instrument Sans',sans-serif}
+    .snav-unit-wrap:hover .snav-unit{background:#232E3D}
+    .snav-unit-tx{display:flex;flex-direction:column;align-items:flex-start}
+    .snav-unit-lbl{font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--nav-tx2)}
+    .snav-unit-val{font-size:13px;font-weight:500;color:var(--nav-tx-strong)}
+    .snav-unit-select{position:absolute;inset:0 12px 14px;opacity:0;border:none;cursor:pointer;appearance:none}
+    .snav-unit-wrap:focus-within .snav-unit{outline:2px solid var(--c1);outline-offset:1px}
+    .sidebar.collapsed .snav-unit-wrap{display:none}
+
+    .snav{display:flex;flex-direction:column;flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;min-height:0}
+    .snav::-webkit-scrollbar{display:none}
+    .snav-group-lbl{font-size:10px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--nav-tx2);padding:8px 12px 4px 23px;white-space:nowrap;transition:opacity .15s,visibility .15s}
+    .snav>.snav-group:first-child>.snav-group-lbl{padding-top:0}
+    .sidebar.collapsed .snav-group-lbl{opacity:0;visibility:hidden;height:0;padding:0;overflow:hidden}
+
+    .snb{display:flex;align-items:center;gap:10px;margin:0 12px 2px;border-radius:9px;padding:8px 11px;background:transparent;border:none;color:var(--nav-tx);font-size:13px;font-weight:500;font-family:'Instrument Sans',sans-serif;cursor:pointer;transition:background .12s,color .12s;text-align:left;width:calc(100% - 24px);white-space:nowrap}
+    .snb:hover{background:var(--nav-item-bg);color:var(--nav-tx-strong)}
+    .snb.on{background:var(--c1);color:#fff}
+    .snb:focus-visible{outline:2px solid var(--c1);outline-offset:1px}
+    .sicon{flex-shrink:0}
+    .slabel{font-size:13px;font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;transition:opacity .15s,visibility .15s}
+    .sbadge{font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px;background:var(--nav-item-bg);color:var(--nav-tx);flex-shrink:0}
+    .snb.on .sbadge{background:rgba(255,255,255,0.22);color:#fff}
+    .sbadge:empty{display:none}
+    .sidebar.collapsed .slabel,.sidebar.collapsed .sbadge{opacity:0;visibility:hidden;pointer-events:none}
+
+    .snav-footer{margin-top:auto;padding:10px 12px 0;border-top:1px solid var(--nav-item-bg);display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+    .snav-foot-item{display:flex;align-items:center;gap:10px;border-radius:9px;padding:8px 11px;background:none;border:none;color:var(--nav-tx2);font-size:13px;font-weight:500;font-family:'Instrument Sans',sans-serif;cursor:pointer;text-align:left;width:100%;transition:background .12s,color .12s}
+    .snav-foot-item:hover{background:var(--nav-item-bg);color:var(--nav-tx-strong)}
+    /* Não é mais clicável (26/08) — "Configurações" logo acima já cobre a
+       mesma ação; cursor:default sobrescreve o cursor:pointer herdado de .snb,
+       sem :hover pra não parecer botão. */
+    .snav-foot-user{display:flex;align-items:center;gap:10px;border-radius:9px;padding:8px 11px;background:none;border:none;cursor:default;text-align:left;width:100%}
+    .snav-avatar{width:24px;height:24px;border-radius:7px;background:var(--c1);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0}
+    .snav-user-tx{display:flex;flex-direction:column;flex:1;min-width:0;transition:opacity .15s,visibility .15s}
+    .snav-user-nome{font-size:12px;font-weight:500;color:var(--nav-tx-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .snav-user-papel{font-size:11px;color:var(--nav-tx2)}
+    .sidebar.collapsed .snav-user-tx{opacity:0;visibility:hidden}
+
+    .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:140}
+    .sidebar-overlay.on{display:block}
+    .btn-sbar{background:none;border:none;color:rgba(255,255,255,.7);font-size:20px;cursor:pointer;padding:7px 10px;margin-right:2px;border-radius:8px;line-height:1;transition:all .15s;flex-shrink:0}
+    .btn-sbar:hover{background:rgba(255,255,255,.12);color:#fff}
+    .btn-sbar:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+
+    /* ── PAGES ── */
+    .page{display:none}.page.on{display:block}
+    .wrap{max-width:1200px;margin:0 auto;padding:22px 14px 80px}
+    /* Responsividade em monitores grandes (18/08, feedback do Marcos: "fica
+       muito espaço em branco sem utilização" no monitor externo). Medido
+       antes de mexer: com --sidebar-w fixo em 240px, um monitor 1920px
+       sobrava 240px de margem morta de CADA lado do .wrap (1200px preso
+       dentro de 1680px de área útil); em 2560px sobrava 560px de cada
+       lado — praticamente metade da tela em branco. Escalona em degraus
+       (não 100vw solto) — mesma razão de .wrap ter um teto em primeiro
+       lugar: linha de texto/tabela infinitamente larga também piora
+       leitura, não é só "mais espaço = melhor". Cada degrau ainda deixa
+       uma margem visível, só não a metade da tela. */
+    @media(min-width:1680px){ .wrap{max-width:1400px} }
+    @media(min-width:1920px){ .wrap{max-width:1600px} }
+    @media(min-width:2400px){ .wrap{max-width:1900px} }
+
+    /* ── CARD ── */
+    .card{background:var(--white);border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
+    .ct{font-size:11px;font-weight:700;color:var(--c1);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid var(--c1-light);display:flex;align-items:center;justify-content:space-between}
+
+    /* ── HIERARQUIA VISUAL (2026-08-13) ── card-action distingue "precisa de
+       ação agora" de "informativo/análise" com um wash tonal + borda superior
+       — antes TODO card (KPI, ação, análise, DRE) tinha o mesmo branco liso e
+       a mesma sombra, sem pista visual de prioridade. ct-ico dá ao emoji do
+       título um badge colorido em vez de caractere solto — mesma linguagem
+       usada no sino de notificações. */
+    .card-action{border-top:3px solid var(--c1);background:linear-gradient(180deg, var(--c1-light) 0%, var(--white) 70px, var(--white) 100%)}
+    .ct-title{display:flex;align-items:center;gap:9px;min-width:0}
+    .ct-ico{width:24px;height:24px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+    .ct-ico-y{background:var(--yellow-bg)}
+    .ct-ico-c1{background:var(--c1-light)}
+    .ct-ico-blue{background:var(--blue-bg)}
+    .ct-ico-green{background:var(--green-bg)}
+    .ct-ico-gray{background:var(--gray-light)}
+
+    /* Badge circular reaproveitado nas linhas de "Precisa de você hoje" e no
+       painel de notificações — mesma cor que já era usada na barrinha lateral,
+       só que agora também no ícone, em vez de um emoji solto no meio da linha. */
+    .icon-badge{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+    .icon-badge-red{background:var(--red-bg)}
+    .icon-badge-yellow{background:var(--yellow-bg)}
+    .icon-badge-gray{background:var(--gray-light)}
+    .icon-badge-c1{background:var(--c1-light)}
+
+    /* ══════════════════════════════════════════════════════════════════
+       REDESIGN — COMPONENTES BASE (.rd-*), 13/08
+       Fase 3 do handoff design_handoff_fluxa_redesign. Prefixo "rd-" de
+       propósito: convive com o sistema antigo (.card/.tb/.chip/etc, ainda
+       usado nas telas não migradas) sem colidir nomes nem estilo. Nenhuma
+       tela usa estas classes ainda — entram conforme cada uma é redesenhada
+       (Fase 4 em diante). Cor de ação é sempre var(--c1) — troca por
+       empresa como sempre trocou; cor de status nunca é --c1 (regra do
+       handoff: azul é "aqui você clica", nunca estado).
+       ══════════════════════════════════════════════════════════════════ */
+
+    /* Botões */
+    .rd-btn{font-family:'Instrument Sans',sans-serif;font-size:13px;font-weight:600;padding:9px 14px;border-radius:var(--r-sm);cursor:pointer;border:none;transition:background .12s,border-color .12s,color .12s;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+    .rd-btn:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(11,98,206,.28)}
+    .rd-btn-primary{background:var(--c1);color:#fff}
+    .rd-btn-primary:hover{background:var(--c1-hover)}
+    .rd-btn-primary:active{background:var(--c1-press)}
+    .rd-btn-primary:disabled{background:var(--line);color:var(--tx4);cursor:not-allowed}
+    .rd-btn-secondary{background:#fff;color:#333C4A;border:1px solid var(--line)}
+    .rd-btn-secondary:hover{background:var(--bg-app);border-color:var(--field-line)}
+    .rd-btn-ghost{background:var(--line2);color:#333C4A}
+    .rd-btn-ghost:hover{background:var(--line)}
+    .rd-btn-link{background:none;color:var(--c1);padding:0;font-weight:600}
+    .rd-btn-link:hover{color:var(--c1-hover)}
+    .rd-btn-danger-text{background:none;color:var(--bad);padding:0;font-weight:600}
+
+    /* Campo */
+    .rd-field{display:flex;flex-direction:column;gap:5px}
+    .rd-field-lbl{font-size:11px;font-weight:600;color:var(--tx2)}
+    .rd-field-box{height:36px;border-radius:var(--r-sm);padding:0 11px;border:1px solid var(--field-line);background:#fff;color:var(--c2);font-size:13px;font-family:'Instrument Sans',sans-serif;outline:none;transition:border-color .12s,box-shadow .12s;width:100%}
+    .rd-field-box:focus{border-color:var(--c1);box-shadow:0 0 0 3px rgba(11,98,206,.18)}
+    .rd-field-box.rd-derived{border-color:var(--line);background:var(--bg-app);color:var(--tx2)}
+    .rd-field-box.rd-error{border-color:var(--bad)}
+    .rd-field-err{font-size:11px;color:var(--bad)}
+    textarea.rd-field-box{height:auto;min-height:34px;padding:8px 11px;resize:vertical}
+
+    /* Badge de status — cor vem sempre de par texto/fundo, nunca --c1 */
+    .rd-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:4px 8px;border-radius:var(--r-xs);white-space:nowrap}
+    .rd-badge-info{background:var(--info-bg);color:var(--info)}
+    .rd-badge-ok{background:var(--ok-bg);color:var(--ok)}
+    .rd-badge-warn{background:var(--warn-bg);color:var(--warn)}
+    .rd-badge-bad{background:var(--bad-bg);color:var(--bad)}
+    .rd-badge-neutral{background:var(--line2);color:#5D6A7B}
+
+    /* Chip de filtro */
+    .rd-chip{font-size:12px;font-weight:500;padding:7px 12px;border-radius:var(--r-sm);background:#fff;border:1px solid var(--line);color:#333C4A;cursor:pointer;transition:background .12s,border-color .12s,color .12s;font-family:'Instrument Sans',sans-serif}
+    .rd-chip:hover{background:var(--bg-app)}
+    .rd-chip.on{background:var(--c2);border-color:var(--c2);color:#fff;font-weight:600}
+    .rd-chip.rd-chip-alert{background:var(--warn-bg);border-color:var(--warn-border);color:var(--warn);font-weight:600}
+    .rd-chip.rd-chip-crit{background:var(--bad-bg);border-color:var(--bad);color:var(--bad);font-weight:600}
+
+    /* Pílula de atalho (ex.: "+ Manutenção mensal" no orçamento) */
+    .rd-pill{font-size:12px;font-weight:500;padding:5px 11px;border-radius:var(--r-pill);border:1px solid var(--line);color:#333C4A;background:#fff;cursor:pointer;font-family:'Instrument Sans',sans-serif}
+    .rd-pill:hover{background:var(--bg-app)}
+    .rd-pill-add{border:1px dashed var(--c1-border);color:var(--c1);font-weight:600}
+
+    /* Cartão — sem sombra, separação só por borda (handoff: "cartões dentro
+       da aplicação não têm sombra") */
+    .rd-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+    .rd-card.rd-card-dense{padding:14px 16px}
+    .rd-card.rd-card-dark{background:var(--c2);border-color:var(--c2);color:var(--nav-tx-strong)}
+    .rd-card.rd-card-warn{border-color:var(--warn-border)}
+    .rd-card-hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+    .rd-card-title{font-size:15px;font-weight:600;color:var(--c2)}
+    .rd-card.rd-card-dark .rd-card-title{color:var(--nav-tx-strong)}
+    .rd-card-sub{font-size:12px;color:var(--tx3)}
+
+    /* KPI — número de destaque tabular */
+    .rd-kpi-lbl{font-size:11px;font-weight:600;letter-spacing:.10em;text-transform:uppercase;color:var(--tx3)}
+    .rd-card-dark .rd-kpi-lbl{color:var(--tx4)}
+    .rd-kpi-num{font-size:28px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--c2)}
+    .rd-card-dark .rd-kpi-num{color:var(--nav-tx-strong)}
+    .rd-kpi-num.rd-kpi-num-sm{font-size:22px}
+    .rd-kpi-apoio{font-size:12px;color:var(--tx2)}
+
+    /* Tabela densa */
+    .rd-table-wrap{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+    .rd-thead{display:grid;gap:12px;padding:9px 18px;background:var(--bg-app);border-bottom:1px solid var(--line)}
+    .rd-th{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3);position:relative}
+    .rd-th.rd-num{text-align:right}
+    /* Colunas redimensionáveis (19/08, pedido do Marcos — Estoque/OS
+       cortando conteúdo) — alça invisível na borda direita do cabeçalho,
+       só um traço aparece ao passar o mouse ou arrastar. */
+    .rd-col-resize{position:absolute;top:0;right:-6px;width:12px;height:100%;cursor:col-resize;z-index:3;touch-action:none}
+    .rd-col-resize::after{content:'';position:absolute;top:18%;bottom:18%;left:5px;width:2px;border-radius:2px;background:transparent}
+    .rd-col-resize:hover::after,.rd-col-resize.rd-col-resize-active::after{background:var(--c1)}
+    .rd-row{display:grid;gap:12px;padding:13px 18px;border-bottom:1px solid var(--line2);align-items:center;transition:background .1s;font-size:13px;color:var(--c2)}
+    .rd-row:last-child{border-bottom:none}
+    .rd-row:hover{background:var(--bg-app)}
+    .rd-row.rd-row-action{background:var(--row-hl)}
+    .rd-row.rd-row-warn{background:var(--warn-row)}
+    .rd-row:focus-visible{outline:2px solid var(--c1);outline-offset:-2px}
+    .rd-cell-num{text-align:right;font-variant-numeric:tabular-nums}
+    .rd-cell-strong{font-weight:600}
+    .rd-cell-sub{font-size:11px;color:var(--tx3);margin-top:2px}
+    .rd-tfoot{margin-top:auto;padding:12px 18px;border-top:1px solid var(--line);background:var(--bg-app);display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--tx2)}
+    /* Linha concluída/cancelada recua (Tarefa 3e.2) — some no meio da fila
+       do que ainda precisa de atenção, sem sumir de vez. */
+    .rd-row.rd-row-dim .rd-cell-strong{font-weight:500;color:var(--tx2)}
+
+    /* Cartão escuro único "Fila sem dono" / "Em atendimento agora" (Tarefa
+       3e.2) — substitui os 4 KPIs da OS que travavam em zero. Estado calmo
+       (nada em campo, nada sem técnico) vira cartão claro, não escuro —
+       problema nenhum não merece o mesmo peso visual de "24 OS na fila". */
+    .os-hero{background:#101720;border-radius:12px;padding:16px 20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+    .os-hero-calm{background:#fff;border:1px solid var(--line)}
+    .os-hero-calm .os-hero-lbl{color:var(--tx3)}
+    .os-hero-calm .os-hero-num{color:var(--c2)}
+    .os-hero-calm .os-hero-sub{color:var(--tx2)}
+    .os-hero-calm .os-hero-tec span{color:var(--tx3)}
+    .os-hero-calm .os-hero-tec strong{color:var(--c2)}
+    .os-hero-main{display:flex;flex-direction:column;gap:3px;flex:1;min-width:180px}
+    .os-hero-lbl{font-size:11px;font-weight:600;letter-spacing:.10em;text-transform:uppercase;color:#8D99A9}
+    .os-hero-num-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+    .os-hero-num{font-size:27px;font-weight:600;color:#F2F6FB;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+    .os-hero-sub{font-size:13px;color:#8D99A9;font-weight:500}
+    .os-hero-sub-warn{color:#E8A15C;font-weight:600}
+    .os-hero-tecs{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+    .os-hero-tec{display:flex;flex-direction:column;gap:2px}
+    .os-hero-tec span{font-size:11px;color:#8D99A9}
+    .os-hero-tec strong{font-size:15px;font-weight:600;color:#F2F6FB;font-variant-numeric:tabular-nums}
+    .os-hero .rd-btn-primary{white-space:nowrap}
+
+    /* ── Ficha do reparo (#page-reparo, Tarefa 3h.2, 19/08) ──
+       Era modal (#of-ficha-overlay), virou página própria — topbar 62px +
+       trilha de estados + corpo 1fr 380px, mesmo grid do handoff
+       (Fluxa Oficina Fluxo.dc.html, turno 10a). */
+    .of-rep-topbar{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:var(--r-lg) var(--r-lg) 0 0;padding:14px 20px;flex-wrap:wrap}
+    .of-rep-back{background:none;border:none;cursor:pointer;color:var(--tx3);display:flex;align-items:center;padding:4px;flex-shrink:0}
+    .of-rep-back:hover{color:var(--c2)}
+    .of-rep-titulos{display:flex;flex-direction:column;flex:1;min-width:180px}
+    .of-rep-titulo{font-size:16px;font-weight:600;color:var(--c2);letter-spacing:-.01em}
+    .of-rep-sub{font-size:12px;color:var(--tx3)}
+
+    /* Dropdown genérico "Mais ▾" (3i.4) — mesmo padrão visual do menu de
+       engrenagem (.gear-wrap/.gear-menu), classe própria e reaproveitável
+       fora do cabeçalho do app (usado na barra unificada do orçamento). */
+    .rd-dropdown-wrap{position:relative;flex-shrink:0}
+    .rd-dropdown-menu{position:absolute;top:calc(100% + 6px);right:0;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(16,28,48,.16);min-width:190px;overflow:hidden;z-index:200;display:none}
+    .rd-dropdown-menu.on{display:block}
+    .rd-dropdown-menu button{display:flex;align-items:center;gap:8px;width:100%;padding:10px 14px;background:none;border:none;border-bottom:1px solid var(--line2);font-size:13px;font-weight:600;color:var(--c2);cursor:pointer;font-family:'Instrument Sans',sans-serif;text-align:left}
+    .rd-dropdown-menu button:last-child{border-bottom:none}
+    .rd-dropdown-menu button:hover{background:var(--bg-app)}
+    .rd-dropdown-menu button.danger{color:var(--bad)}
+    .of-rep-badge-bancada{font-size:11px;font-weight:600;padding:6px 11px;border-radius:var(--r-sm);white-space:nowrap}
+    .of-rep-badge-bancada.b-ok{background:var(--line2);color:var(--tx2)}
+    .of-rep-badge-bancada.b-warn{background:var(--warn-bg);color:var(--warn)}
+    .of-rep-badge-bancada.b-bad{background:var(--bad-bg);color:var(--bad)}
+
+    .of-rep-trilha{display:flex;align-items:center;gap:0;background:#fff;border:1px solid var(--line);border-top:none;padding:16px 24px 12px;overflow-x:auto}
+    .of-rep-no{display:flex;flex-direction:column;gap:5px;align-items:center;min-width:88px;flex-shrink:0}
+    .of-rep-no-dot{width:22px;height:22px;border-radius:999px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .of-rep-no-dot.done{background:var(--ok)}
+    .of-rep-no-dot.atual{background:var(--c1);box-shadow:0 0 0 4px rgba(11,98,206,.18)}
+    .of-rep-no-dot.futuro{border:2px solid var(--line);background:#fff}
+    .of-rep-no-dot.cancel{background:var(--bad)}
+    /* Etapa que ainda não existe no sistema (3i.1) — ex.: "Relatório enviado"
+       na trilha de OS, hoje o app não gera esse documento. Borda tracejada
+       distingue de "futuro" (etapa real, só não chegou lá ainda). */
+    .of-rep-no-dot.novo{border:2px dashed var(--line);background:#fff}
+    .of-rep-no-tag{font-size:10px;font-weight:600;color:var(--warn)}
+    .of-rep-no-lbl{font-size:11px;font-weight:600;color:var(--c2);white-space:nowrap}
+    .of-rep-no-lbl.futuro{font-weight:500;color:var(--tx4)}
+    .of-rep-no-data{font-size:10px;color:var(--tx3);white-space:nowrap}
+    .of-rep-no-data.atraso{font-weight:600;color:var(--bad)}
+    .of-rep-linha{flex:1;height:2px;background:var(--line);margin-bottom:26px;min-width:20px}
+    .of-rep-linha.done{background:var(--ok)}
+    .of-rep-linha.atraso{background:var(--warn-dot)}
+
+    .of-rep-body{padding:16px 0 40px;display:grid;grid-template-columns:1fr 380px;gap:16px;align-items:start}
+    @media(max-width:960px){ .of-rep-body{grid-template-columns:1fr} }
+    /* Bancada mobile (Tarefa 3h.5, 19/08) — "cartão escuro 'Sua vez' no
+       topo" (FLUXO-OFICINA.md): abaixo de 680px a coluna direita (que
+       começa com o cartão escuro) sobe pra ANTES da esquerda — o técnico
+       vê a ação do estado sem rolar, mesmo sem restruturar o DOM (troca
+       pra flex só nessa faixa, resto do documento intacto). Alvos de
+       toque dos botões do cartão sobem pra 44px, mesmo padrão de
+       acessibilidade já usado no resto do app em mobile. */
+    @media(max-width:680px){
+      .of-rep-body{display:flex;flex-direction:column}
+      #of-rep-direita{order:-1}
+      .of-rep-dark-acts .rd-btn,.of-rep-dark-sec{min-height:44px}
+    }
+    #of-rep-esquerda,#of-rep-direita{display:flex;flex-direction:column;gap:14px;min-width:0}
+
+    .of-rep-chip{font-size:11px;font-weight:600;padding:5px 9px;border-radius:var(--r-xs);display:inline-block}
+    .of-rep-chip.ok{color:var(--ok);background:var(--ok-bg)}
+    .of-rep-chip.warn{color:var(--warn);background:var(--warn-bg)}
+    .of-rep-chip.neutral{color:#5D6A7B;background:var(--line2)}
+
+    .of-rep-pecas-tabela{width:100%;border-collapse:collapse}
+    .of-rep-pecas-tabela th{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3);text-align:left;padding:9px 0;border-bottom:1px solid var(--line)}
+    .of-rep-pecas-tabela th.num,.of-rep-pecas-tabela td.num{text-align:right}
+    .of-rep-pecas-tabela td{font-size:13px;color:var(--c2);padding:10px 0;border-bottom:1px solid var(--line2)}
+    .of-rep-pecas-foot{display:flex;align-items:baseline;justify-content:space-between;padding-top:10px;font-size:12px;color:var(--tx2)}
+    .of-rep-pecas-total{font-size:20px;font-weight:600;color:var(--c2);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+
+    /* Cartão escuro que muda de conteúdo por estado (3h.3) — fixo #101720,
+       mesma família visual da sidebar/os-hero, independente da cor de marca
+       da empresa (branding usa --c2, que muda por empresa; este não). */
+    .of-rep-dark{background:#101720;border-radius:var(--r-lg);padding:17px 19px;display:flex;flex-direction:column;gap:13px}
+    .of-rep-dark-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .of-rep-dark-lbl{font-size:11px;font-weight:600;letter-spacing:.10em;text-transform:uppercase;color:var(--tx4)}
+    .of-rep-dark-timer{font-size:11px;font-weight:600;color:#6FA8E8;font-variant-numeric:tabular-nums}
+    .of-rep-dark-val{font-size:27px;font-weight:600;color:var(--nav-tx-strong);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+    /* Barra de progresso do cartão escuro (3i.1) — "N de M serviços confirmados" */
+    .of-rep-dark-bar{height:7px;border-radius:4px;background:#2A3543;overflow:hidden}
+    .of-rep-dark-bar-fill{height:100%;background:var(--c1)}
+    .of-rep-dark-box{background:#1B2430;border-radius:9px;padding:11px 13px;display:flex;flex-direction:column;gap:8px}
+    .of-rep-dark-box-lbl{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--tx4)}
+    .of-rep-dark-item{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--nav-tx-strong)}
+    .of-rep-dark-dot{width:6px;height:6px;border-radius:999px;flex-shrink:0}
+    .of-rep-dark-acts{display:flex;flex-direction:column;gap:7px}
+    .of-rep-dark-acts .rd-btn-primary{width:100%}
+    .of-rep-dark-sec-row{display:flex;gap:7px}
+    .of-rep-dark-sec{flex:1;background:#1B2430;color:#B4C1D1;font-size:12px;font-weight:600;padding:10px;border-radius:9px;text-align:center;border:none;cursor:pointer;font-family:'Instrument Sans',sans-serif}
+    .of-rep-dark-sec:hover{background:#232E3C}
+    .of-rep-dark-nota{font-size:11px;color:var(--tx4);line-height:1.45}
+    .of-rep-dark-stats{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+    .of-rep-dark-stat{display:flex;flex-direction:column;gap:2px}
+    .of-rep-dark-stat span{font-size:11px;color:var(--tx4)}
+    .of-rep-dark-stat strong{font-size:15px;font-weight:600;color:var(--nav-tx-strong);font-variant-numeric:tabular-nums}
+
+    .of-rep-timeline{display:flex;flex-direction:column;gap:10px}
+    .of-rep-tl-item{display:flex;gap:10px}
+    .of-rep-tl-dot{width:7px;height:7px;border-radius:999px;margin-top:5px;flex-shrink:0;background:var(--tx4)}
+    .of-rep-tl-dot.warn{background:var(--warn-dot)}
+    .of-rep-tl-titulo{font-size:12px;font-weight:600;color:var(--c2)}
+    .of-rep-tl-meta{font-size:11px;color:var(--tx3)}
+
+    /* Checkbox + barra de ação em lote (Tarefa 3e.2) */
+    .os-check{width:15px;height:15px;cursor:pointer;accent-color:var(--c1)}
+    .os-lote-barra{padding:11px 18px;border-top:1px solid var(--line);background:var(--row-hl);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .os-lote-cnt{font-size:12px;font-weight:600;color:var(--c2)}
+
+    /* Primeira coluna fixa nas tabelas densas (Tarefa 5 do plano de
+       acabamento, 14/08) — ficou registrado na Fase 5 como "fica pra depois
+       se fizer falta". Cada uma destas 5 telas já rola na horizontal em
+       telas estreitas (wrapper interno com overflow-x:auto, ver app.js);
+       o que faltava era a coluna que identifica a linha (cliente/produto)
+       não sumir ao rolar até "Próxima ação". Left em px é a largura fixa
+       da(s) coluna(s) antes dela no grid-template-columns de cada tabela —
+       não um valor arbitrário, tem que bater com o app.js de cada uma. */
+    @media(max-width:680px){
+      #receb-lista .rd-row>:nth-child(1),#receb-lista .rd-thead>:nth-child(1),
+      #estoque-body .rd-row>:nth-child(1),#estoque-body .rd-thead>:nth-child(1){
+        position:sticky;left:0;z-index:1;box-shadow:2px 0 4px rgba(16,28,48,.06);
+      }
+      #hist-body .rd-row>:nth-child(1),#hist-body .rd-thead>:nth-child(1),
+      #desp-lista .rd-row>:nth-child(1),#desp-lista .rd-thead>:nth-child(1){
+        position:sticky;left:0;z-index:1;
+      }
+      #hist-body .rd-row>:nth-child(2),#hist-body .rd-thead>:nth-child(2){position:sticky;left:64px;z-index:1;box-shadow:2px 0 4px rgba(16,28,48,.06)}
+      #desp-lista .rd-row>:nth-child(2),#desp-lista .rd-thead>:nth-child(2){position:sticky;left:84px;z-index:1;box-shadow:2px 0 4px rgba(16,28,48,.06)}
+      /* #osh-body ganhou uma coluna de checkbox na frente (Tarefa 3e.2) —
+         ela não fixa (só 28px, não identifica a linha); quem fixa agora é
+         a 2ª (Agendada) e 3ª (Cliente) colunas, não mais 1ª/2ª. */
+      #osh-body .rd-row>:nth-child(2),#osh-body .rd-thead>:nth-child(2){position:sticky;left:0;z-index:1}
+      #osh-body .rd-row>:nth-child(3),#osh-body .rd-thead>:nth-child(3){position:sticky;left:90px;z-index:1;box-shadow:2px 0 4px rgba(16,28,48,.06)}
+      /* Fundo sólido — sem isso, o conteúdo das outras colunas passa por
+         baixo da coluna fixa ao rolar. Um valor por estado da linha. */
+      #hist-body .rd-thead>:nth-child(-n+2),#osh-body .rd-thead>:nth-child(n+2):nth-child(-n+3),
+      #desp-lista .rd-thead>:nth-child(-n+2),#receb-lista .rd-thead>:first-child,
+      #estoque-body .rd-thead>:first-child{background:var(--bg-app)}
+      #hist-body .rd-row>:nth-child(-n+2),#osh-body .rd-row>:nth-child(n+2):nth-child(-n+3),
+      #desp-lista .rd-row>:nth-child(-n+2),#receb-lista .rd-row>:first-child,
+      #estoque-body .rd-row>:first-child{background:#fff}
+      #hist-body .rd-row:hover>:nth-child(-n+2),#osh-body .rd-row:hover>:nth-child(n+2):nth-child(-n+3),
+      #desp-lista .rd-row:hover>:nth-child(-n+2),#receb-lista .rd-row:hover>:first-child,
+      #estoque-body .rd-row:hover>:first-child{background:var(--bg-app)}
+      #hist-body .rd-row.rd-row-action>:nth-child(-n+2),
+      #receb-lista .rd-row.rd-row-action>:first-child,
+      #osh-body .rd-row.rd-row-action>:nth-child(n+2):nth-child(-n+3){background:var(--row-hl)}
+      #osh-body .rd-row.rd-row-warn>:nth-child(n+2):nth-child(-n+3),
+      #estoque-body .rd-row.rd-row-warn>:first-child{background:var(--warn-row)}
+    }
+
+    /* Estado vazio — ícone neutro + título + explicação + ação, nunca só
+       "nenhum registro encontrado" */
+    .rd-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:18px}
+    .rd-empty-ico{width:40px;height:40px;border-radius:11px;background:var(--line2);display:flex;align-items:center;justify-content:center;color:#5D6A7B}
+    .rd-empty-title{font-size:14px;font-weight:600;color:var(--c2)}
+    .rd-empty-sub{font-size:12px;color:var(--tx2);line-height:1.45;max-width:320px}
+
+    /* Skeleton — bloco do tamanho do conteúdo final, nunca spinner */
+    .rd-skel{background:var(--line2);border-radius:var(--r-xs);position:relative;overflow:hidden}
+    .rd-skel::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);animation:rd-skel-pulse 1.2s ease-in-out infinite}
+    @keyframes rd-skel-pulse{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+    @media (prefers-reduced-motion: reduce){ .rd-skel::after{animation:none} }
+    .rd-btn-sm{padding:6px 11px;font-size:12px}
+
+    /* ══════════════════════════════════════════════════════════════════
+       REDESIGN — INSIGHTS (Fase 4, 13/08). Primeira tela a usar .rd-*.
+       ══════════════════════════════════════════════════════════════════ */
+    .ins-topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+    .ins-titulo{font-size:16px;font-weight:600;color:var(--c2);letter-spacing:-.01em}
+    .ins-atualizado{font-size:12px;color:var(--tx3);margin-top:2px}
+
+    .ins-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+    @media(max-width:900px){ .ins-kpis{grid-template-columns:repeat(2,1fr)} }
+
+    /* Variante de 3 colunas (Despesas, Fase 8c) — classe própria em vez de
+       inline: inline sempre vence a media query acima, então sobrescrever
+       grid-template-columns direto no elemento quebraria o colapso mobile
+       (mesmo bug já documentado nas Fases 6/7). */
+    .ins-kpis-3{grid-template-columns:repeat(3,1fr)}
+    @media(max-width:640px){ .ins-kpis-3{grid-template-columns:1fr} }
+
+    /* Insights mobile (Fase 9a, 13/08) — hero do handoff mobile ("Turno 1 ·
+       Proposta A"), some no desktop e substitui a faixa de 4 KPIs abaixo
+       de 680px (mesmos dados, só reapresentados). Achado 20/08: a regra
+       escondia `.ins-kpis` em QUALQUER tela, não só Insights — a 3i.3
+       (19/08) reaproveitou a mesma classe pros 4 KPIs de Histórico de
+       Orçamentos (#orc-kpis-novo), que não tem hero mobile equivalente;
+       resultado real, achado testando o pedido do Marcos de subir os
+       indicadores pro topo: no celular eles simplesmente sumiam por
+       inteiro, "Pipeline aberto" e os outros 3 nunca apareciam em lugar
+       nenhum. Escopado só pro Insights — Histórico de Orçamentos volta a
+       mostrar os 4 KPIs (2 colunas, `.ins-kpis` já tem essa regra) em
+       qualquer largura. */
+    .ins-mobile-hero{display:none}
+    @media(max-width:680px){
+      #page-insights .ins-kpis{display:none}
+      .ins-mobile-hero{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
+    }
+    .ins-mh-pipe-num{font-size:30px;font-weight:600;letter-spacing:-.02em;color:var(--nav-tx-strong);font-variant-numeric:tabular-nums}
+    .ins-mh-pipe-qtd{font-size:13px;color:var(--tx4)}
+    .ins-mh-segbar{height:6px;border-radius:4px;background:#2A3543;display:flex;overflow:hidden}
+    .ins-mh-segbar span{height:100%}
+    .ins-mh-seglabels{display:flex;gap:14px;font-size:11px;color:var(--tx4);margin-top:8px;flex-wrap:wrap}
+    .ins-mh-stats{display:flex;gap:10px}
+    .ins-mh-stats .rd-card{flex:1;padding:12px 13px}
+
+    /* Tarefa 3e.1 (15/08): a fila era a coluna estreita e o gráfico a larga —
+       invertido. "Precisa de você hoje" agora estica (align-items padrão =
+       stretch) pra ocupar a altura real da linha, em vez de terminar cedo e
+       deixar a coluna vizinha com sobra de branco embaixo (o próprio bug que
+       o handoff de ajustes veio corrigir). Grid sem align-items:start de
+       propósito — é o que faz as duas colunas baterem na mesma altura. */
+    .ins-body{display:grid;grid-template-columns:1.42fr 1fr;gap:14px}
+    @media(max-width:1180px){ .ins-body{grid-template-columns:1fr} }
+    .ins-col-direita{display:flex;flex-direction:column;gap:14px;min-width:0}
+    .ins-fila-card{display:flex;flex-direction:column;min-height:0}
+    #ins-fila-corpo{flex:1;display:flex;flex-direction:column;min-height:0}
+
+    /* min-width:0 é necessário nos dois: item de grid não encolhe abaixo do
+       conteúdo por padrão, e o canvas do Chart.js define uma largura própria
+       que, sem isto, empurra o cartão pra fora da coluna (overflow horizontal
+       da página inteira — pego em teste da Fase 4). */
+    .ins-fat-card{display:flex;flex-direction:column;min-width:0}
+    .ins-period{display:inline-flex;background:var(--line2);border-radius:8px;padding:3px;gap:2px;flex-shrink:0}
+    .ins-period button{border:none;background:none;font-family:'Instrument Sans',sans-serif;font-size:12px;font-weight:500;color:var(--tx2);padding:4px 10px;border-radius:6px;cursor:pointer}
+    .ins-period button.on{background:#fff;color:var(--c2);font-weight:600}
+    .ins-chart-wrap{position:relative;height:150px;min-width:0}
+    .ins-fat-ritmo{font-size:11px;color:var(--tx3);line-height:1.45;margin-top:12px}
+    .ins-fat-footer{border-top:1px solid var(--line2);margin-top:14px;padding-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .ins-fat-lbl{font-size:11px;color:var(--tx3)}
+    .ins-fat-val{font-size:16px;font-weight:600;color:var(--c2);font-variant-numeric:tabular-nums;margin-top:2px}
+    /* "Despesas não lançadas" — some/aparece junto com #ins-fat-footer,
+       nunca os dois juntos (renderInsightsChart alterna via display). */
+    .ins-desp-vazia{border-style:dashed;display:flex;flex-direction:column;gap:8px}
+    .ins-desp-vazia-hdr{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--c2)}
+    .ins-desp-vazia p{margin:0;font-size:12px;color:var(--tx2);line-height:1.45}
+
+    /* Fila de ação unificada ("Precisa de você hoje") */
+    .rd-q-item{border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:8px}
+    .rd-q-item:last-child{margin-bottom:0}
+    .rd-q-expand{border-left:3px solid var(--c1);display:flex;flex-direction:column;gap:6px}
+    .rd-q-top{display:flex;align-items:center;justify-content:space-between}
+    .rd-q-nome{font-size:13px;font-weight:600;color:var(--c2)}
+    .rd-q-desc{font-size:12px;color:var(--tx2);line-height:1.4}
+    .rd-q-acts{display:flex;gap:6px;flex-wrap:wrap}
+    .rd-q-compact{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .rd-q-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+    .rd-q-tx .rd-q-nome{font-size:13px}
+    .rd-q-sub{font-size:12px;color:var(--tx2)}
+
+    /* Grupo "Recompra atrasada" (Tarefa 3e.1) — grade de 2 colunas em vez de
+       uma linha .rd-q-item por cliente (era "cinco linhas pra uma decisão só"). */
+    .rd-q-cad-grupo{margin-bottom:8px}
+    .rd-q-cad-hdr{display:flex;align-items:center;justify-content:space-between;padding:2px 0 10px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3)}
+    .rd-q-cad-total{text-transform:none;letter-spacing:normal;color:var(--c2);font-variant-numeric:tabular-nums}
+    .rd-q-cad-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .rd-q-cad-card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;min-width:0}
+    .rd-q-cad-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+    .rd-q-cad-nome{flex:1;min-width:0;font-size:13px;font-weight:600;color:var(--c2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .rd-q-cad-valor{flex-shrink:0;font-size:12px;font-weight:600;color:var(--c2);font-variant-numeric:tabular-nums}
+    .rd-q-cad-motivo{font-size:11px;color:var(--tx2)}
+    .rd-q-cad-acao{align-self:flex-start;font-size:12px;font-weight:600;color:var(--c1);background:none;border:none;padding:0;cursor:pointer;font-family:'Instrument Sans',sans-serif}
+    .rd-q-cad-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line2);font-size:12px;color:var(--tx2)}
+
+    /* ══════════════════════════════════════════════════════════════════
+       REDESIGN — NOVO ORÇAMENTO (Fase 6, 13/08). Formulário + prévia do
+       PDF lado a lado. O formulário em si (cliente/serviços/observações)
+       continua nos componentes antigos (.card/.row/.fl) — são muitos
+       campos e a interação de vincular item ao estoque é real demais pra
+       reescrever sem risco; só o container geral e a prévia são novos.
+       ══════════════════════════════════════════════════════════════════ */
+    .novo-orc-topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+    .novo-orc-titulo{font-size:16px;font-weight:600;color:var(--c2);letter-spacing:-.01em}
+    .novo-orc-sub{font-size:11px;color:var(--tx3);margin-top:2px}
+
+    .novo-orc-body{display:grid;grid-template-columns:1fr 420px;gap:20px;align-items:start}
+    /* Estoque reaproveita o grid do Novo Orçamento com uma coluna direita
+       mais estreita (340px, como o handoff pede) — precisa ser uma classe
+       própria, não style inline: inline sempre vence a media query abaixo,
+       o que travava o colapso pra 1 coluna em telas estreitas (pego em
+       teste: 375px ficava com scroll de página inteira). O override do
+       media query pra esta variante precisa estar explícito aqui dentro —
+       duas classes no mesmo elemento têm especificidade maior que uma só,
+       então só sobrescrever `.novo-orc-body` no media query não bastava. */
+    .novo-orc-body-340{grid-template-columns:1fr 340px}
+    @media(max-width:1280px){
+      .novo-orc-body{grid-template-columns:1fr}
+      .novo-orc-body-340{grid-template-columns:1fr}
+    }
+    .novo-orc-left{display:flex;flex-direction:column;gap:14px;min-width:0}
+    .novo-orc-left .card{margin-bottom:0}
+
+    /* Novo Orçamento mobile (Fase 9b, 13/08) — indicador de passos (rola
+       até a seção, não esconde nada — ver comentário no HTML) + barra
+       fixa de total. Ambos só aparecem abaixo de 900px, mesmo corte que
+       .novo-orc-body já usa pra empilhar (Fase 6). */
+    .novo-orc-steps{display:none}
+    .novo-orc-mobile-bar{display:none}
+    @media(max-width:900px){
+      .novo-orc-steps{display:flex;gap:6px;margin-bottom:14px}
+      .novo-orc-steps button{flex:1;background:none;border:none;padding:0;cursor:pointer;display:flex;flex-direction:column;gap:5px;font-family:'Instrument Sans',sans-serif}
+      .novo-orc-steps button span{height:3px;border-radius:2px;background:var(--line)}
+      .novo-orc-steps button{font-size:11px;font-weight:500;color:var(--tx3)}
+      .novo-orc-steps button.done span{background:var(--c1)}
+      .novo-orc-steps button.on span{background:var(--c1)}
+      .novo-orc-steps button.on{color:var(--c1);font-weight:600}
+      #page-form .wrap{padding-bottom:100px}
+      .novo-orc-mobile-bar{display:flex;flex-direction:column;gap:10px;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 14px calc(12px + env(safe-area-inset-bottom));z-index:40;box-shadow:0 -6px 16px -8px rgba(16,28,48,.18)}
+      .novo-orc-mobile-tot{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--tx2)}
+      .novo-orc-mobile-tot span:last-child{font-size:20px;font-weight:600;color:var(--c2);font-variant-numeric:tabular-nums}
+    }
+    /* Abaixo de 680px o .mob-nav (nav inferior real) também aparece — a
+       barra de total precisa subir pra cima dele, não por baixo. */
+    @media(max-width:680px){
+      #page-form .wrap{padding-bottom:170px}
+      .novo-orc-mobile-bar{bottom:64px}
+    }
+
+    .novo-orc-right{background:var(--surface2);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0;position:sticky;top:70px}
+    @media(max-width:1280px){ .novo-orc-right{position:static} }
+    .novo-orc-prev-hdr{display:flex;align-items:center;justify-content:space-between}
+    .novo-orc-prev-lbl{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2)}
+    .novo-orc-sheet{flex:1;background:#fff;border:1px solid var(--frame-line);border-radius:6px;padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--sh-pdf)}
+
+    .prev-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border-bottom:2px solid var(--c2);padding-bottom:10px}
+    .prev-empresa{font-size:14px;font-weight:700;color:var(--c2);letter-spacing:-.01em}
+    .prev-contato{font-size:9px;color:var(--tx2);margin-top:2px}
+    .prev-doc{text-align:right;flex-shrink:0}
+    .prev-doc-lbl{font-size:9px;font-weight:600;letter-spacing:.10em;text-transform:uppercase;color:var(--tx3)}
+    .prev-doc-num{font-size:14px;font-weight:700;color:var(--c1);font-variant-numeric:tabular-nums}
+    .prev-lbl-xs{font-size:9px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3)}
+    .prev-cli-nome{font-size:12px;font-weight:600;color:var(--c2);margin-top:2px}
+    .prev-cli-info{font-size:10px;color:var(--tx2)}
+    .prev-thead{display:grid;grid-template-columns:1fr 40px 64px;gap:8px;font-size:9px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx2);border-bottom:1px solid var(--c2);padding-bottom:5px}
+    .prev-item-row{display:grid;grid-template-columns:1fr 40px 64px;gap:8px;font-size:10px;color:var(--c2);padding:7px 0;border-bottom:1px solid var(--line2);font-variant-numeric:tabular-nums}
+    .prev-item-row span:nth-child(2),.prev-item-row span:nth-child(3){text-align:right}
+    .prev-total{background:var(--bg-app);border-radius:4px;padding:9px 12px;display:flex;align-items:center;justify-content:space-between}
+    .prev-total span:first-child{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx2)}
+    .prev-total span:last-child{font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--c2);font-variant-numeric:tabular-nums}
+    .prev-cond{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .prev-cond div>div:last-child{font-size:10px;color:var(--c2);margin-top:2px}
+    .prev-assin{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .prev-assin-linha{border-top:1px solid #B9C4D3;padding-top:5px}
+    .prev-assin-leg{font-size:9px;color:var(--tx3)}
+
+    /* ══════════════════════════════════════════════════════════════════
+       REDESIGN — CLIENTES (Fase 8d, 13/08). Lista compacta + ficha lado a
+       lado (handoff: "lista e ficha lado a lado") — substitui o modal
+       verHistoricoCliente() por um painel sempre visível. */
+    .cli-master-body{display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start}
+    @media(max-width:1024px){ .cli-master-body{grid-template-columns:1fr} }
+    .cli-master-left{max-height:calc(100vh - 220px);min-height:400px}
+    @media(max-width:1024px){ .cli-master-left{max-height:480px} }
+    .cli-row{padding:13px 16px;border-bottom:1px solid var(--line2);cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:background .1s}
+    .cli-row:hover{background:var(--bg-app)}
+    .cli-row.on{border-left:3px solid var(--c1);background:#F5F9FF;padding-left:13px}
+    .cli-row-top{display:flex;justify-content:space-between;gap:8px}
+    #cli-ficha{display:flex;flex-direction:column;gap:14px;min-width:0}
+    .cli-ficha-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    @media(max-width:640px){ .cli-ficha-grid{grid-template-columns:1fr} }
+
+    /* ── FORM ── */
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+    .row.f1{grid-template-columns:1fr}
+    .row.f3{grid-template-columns:2fr 1fr 1fr}
+    .row.f4{grid-template-columns:1fr 1fr 1fr 1fr}
+    .fl label{display:block;font-size:11px;font-weight:600;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+    .fl input,.fl select,.fl textarea{width:100%;padding:9px 12px;border:1.5px solid var(--gray-mid);border-radius:8px;font-size:14px;font-family:'Instrument Sans',sans-serif;color:var(--c2);background:var(--white);transition:border-color .2s;outline:none}
+    .fl input:focus,.fl select:focus,.fl textarea:focus{border-color:var(--c1);outline:2px solid var(--c1);outline-offset:1px}
+    *:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+    .fl textarea{resize:vertical;min-height:60px}
+    .vdate{font-size:12px;color:var(--c1);font-weight:600;margin-top:4px;min-height:16px}
+
+    /* chips clientes */
+    .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+    .chip{background:var(--gray-light);border:1px solid var(--gray-mid);border-radius:50px;padding:3px 11px;font-size:12px;color:var(--c2);cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:5px}
+    .chip:hover{background:var(--c1-light);border-color:var(--c1);color:var(--c1)}
+    .chip-x{color:var(--gray);font-size:11px}.chip-x:hover{color:var(--red)}
+    .chip-label{font-size:11px;color:var(--gray);font-weight:600;margin-top:8px;margin-bottom:3px}
+
+    /* presets */
+    .presets-hd{font-size:11px;color:var(--gray);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px}
+    .presets{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+    .pi{display:flex;align-items:stretch;border:1.5px solid var(--gray-mid);border-radius:9px;overflow:hidden;background:var(--gray-light);transition:border-color .15s}
+    .pi:hover{border-color:var(--c1)}
+    .pi-add{padding:7px 11px;font-size:13px;font-family:'Instrument Sans',sans-serif;color:var(--c2);cursor:pointer;background:none;border:none;display:flex;align-items:center;gap:5px;white-space:nowrap}
+    .pi-add:hover{background:var(--c1-light);color:var(--c1)}
+    .pi-pw{display:flex;align-items:center;border-left:1px solid var(--gray-mid);background:var(--white)}
+    .pi-pd{padding:0 7px;font-size:12px;font-weight:700;color:var(--c1);cursor:pointer;white-space:nowrap;min-width:65px;text-align:center}
+    .pi-pd.empty{color:#d1d5db;font-weight:400}
+    .pi-pi{display:none;width:85px;padding:0 7px;border:none;outline:none;font-size:12px;font-weight:700;color:var(--c1);font-family:'Instrument Sans',sans-serif;background:var(--c1-light);text-align:center;height:100%}
+    .pi-eb{padding:0 7px;background:none;border:none;border-left:1px solid var(--gray-mid);cursor:pointer;color:var(--gray);font-size:13px;transition:all .15s}
+    .pi-eb:hover{background:var(--c1-light);color:var(--c1)}
+
+    /* serviços */
+    .slist{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}
+    .srow{background:var(--gray-light);border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;gap:6px}
+    .srow-t{display:flex;align-items:center;gap:7px}
+    .srow-b{display:flex;align-items:center;gap:7px}
+    .srow input{padding:7px 10px;border:1.5px solid var(--gray-mid);border-radius:7px;font-size:13px;font-family:'Instrument Sans',sans-serif;color:var(--c2);background:var(--white);outline:none;width:100%}
+    .srow input:focus{border-color:var(--c1)}
+    .plabel{font-size:11px;font-weight:600;color:var(--gray);white-space:nowrap;text-transform:uppercase;letter-spacing:.3px}
+    input.pf{max-width:140px;font-weight:700;color:var(--c1)!important;text-align:right}
+    input.pf::placeholder{color:#d1d5db;font-weight:400}
+    input.qty-f{max-width:54px;font-weight:700;text-align:center}
+    /* remove spinners dos inputs numéricos */
+    input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+    input[type=number]{-moz-appearance:textfield}
+    /* pagamento extra */
+    .pag-extra{background:var(--gray-light);border-radius:10px;padding:10px 12px;margin-top:6px;display:flex;flex-wrap:wrap;gap:10px}
+    .pag-extra label{font-size:11px;font-weight:700;color:var(--gray);display:block;margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}
+    .pag-extra input,.pag-extra select{padding:7px 10px;border:1.5px solid var(--gray-mid);border-radius:7px;font-size:13px;font-family:'Instrument Sans',sans-serif;color:var(--c2);background:var(--white);outline:none;width:100%}
+    .pag-extra input:focus,.pag-extra select:focus{border-color:var(--c1)}
+    .pag-field{flex:1;min-width:120px}
+    .btn-rm{background:none;border:none;color:#d1d5db;font-size:17px;cursor:pointer;width:28px;height:28px;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:6px;transition:all .15s;flex-shrink:0}
+    .btn-rm:hover{background:var(--red-bg);color:var(--red)}
+    .btn-add{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;background:var(--c1-light);color:var(--c1);border:2px dashed var(--c1);border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Instrument Sans',sans-serif}
+    .btn-voltar{display:inline-flex;align-items:center;gap:5px;background:none;border:none;cursor:pointer;color:var(--gray);font-size:14px;font-weight:600;font-family:'Instrument Sans',sans-serif;padding:4px 0;margin-bottom:10px}
+    .btn-voltar:hover{color:var(--c1)}
+    .btn-add:hover{background:var(--c1-mid)}
+
+    /* totais */
+    .tots{margin-top:14px;padding-top:14px;border-top:2px solid var(--gray-mid)}
+    .trow{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-bottom:5px;font-size:13px;color:var(--gray)}
+    .trow span:last-child{font-weight:600;color:var(--c2);min-width:105px;text-align:right}
+    .disc-r{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-bottom:9px}
+    .disc-r label{font-size:12px;color:var(--gray);font-weight:600}
+    .disc-r input{width:80px;padding:6px 9px;border:1.5px solid var(--gray-mid);border-radius:7px;font-size:13px;text-align:right;font-family:'Instrument Sans',sans-serif;outline:none}
+    .disc-r input:focus{border-color:var(--c1)}
+    .disc-r select{padding:6px 9px;border:1.5px solid var(--gray-mid);border-radius:7px;font-size:13px;font-family:'Instrument Sans',sans-serif;outline:none}
+    .t-final{font-size:17px!important;font-weight:800!important;color:var(--c1)!important}
+    .t-disc{color:var(--green)!important}
+
+    /* foto upload */
+    .foto-area{border:2px dashed var(--gray-mid);border-radius:10px;padding:16px;text-align:center;cursor:pointer;transition:all .2s;position:relative}
+    .foto-area:hover{border-color:var(--c1);background:var(--c1-light)}
+    .foto-area input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+    .foto-preview{max-width:100%;max-height:200px;border-radius:8px;margin-top:10px;display:none}
+    .foto-label{font-size:13px;color:var(--gray);font-weight:500}
+    .foto-icon{font-size:28px;margin-bottom:6px}
+    /* ── FOTOS DO ORÇAMENTO (form — fora do print) ── */
+    .fotos-orc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px}
+    .fotos-orc-slot{border:2px dashed var(--gray-mid);border-radius:10px;padding:10px 6px;text-align:center;cursor:pointer;position:relative;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:border-color .2s,background .2s;background:var(--white)}
+    .fotos-orc-slot:hover{border-color:var(--c1);background:var(--c1-light)}
+    .fotos-orc-slot.filled{border-style:solid;border-color:var(--c1);background:var(--c1-light)}
+    .fotos-orc-slot img{max-width:100%;max-height:56px;border-radius:6px;object-fit:cover;margin-bottom:3px}
+    .fotos-orc-slot-icon{font-size:20px;margin-bottom:3px}
+    .fotos-orc-slot.filled .fotos-orc-slot-icon{display:none}
+    .fotos-orc-slot-lbl{font-size:9px;color:var(--gray);font-weight:600}
+    .fotos-orc-rm{position:absolute;top:3px;right:3px;background:rgba(239,68,68,.85);color:white;border:none;border-radius:50%;width:18px;height:18px;font-size:11px;display:none;align-items:center;justify-content:center;cursor:pointer;font-family:'Instrument Sans',sans-serif;line-height:1;padding:0}
+    .fotos-orc-slot.filled .fotos-orc-rm{display:flex}
+
+    /* ações */
+    .acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+    .ba{display:flex;align-items:center;justify-content:center;gap:7px;padding:13px;border:none;border-radius:11px;font-size:13px;font-weight:700;cursor:pointer;transition:opacity .2s;font-family:'Instrument Sans',sans-serif}
+    .ba:hover{opacity:.88}.ba:disabled{opacity:.5;cursor:not-allowed}
+    .ba-copy{background:var(--wa);color:white}
+    .ba-send{background:var(--wa2);color:white}
+    .ba-pdf{background:var(--c2);color:white}
+    .ba-save{background:var(--c1);color:white}
+    .ba-save-only{background:#16a34a;color:white}
+    /* toggle switch */
+    .tgl-wrap{position:relative;display:inline-block;width:48px;height:26px;flex-shrink:0}
+    .tgl-wrap input{opacity:0;width:0;height:0}
+    .tgl-slider{position:absolute;cursor:pointer;inset:0;background:#d1d5db;border-radius:50px;transition:.2s}
+    .tgl-slider:before{content:'';position:absolute;height:20px;width:20px;left:3px;bottom:3px;background:white;border-radius:50%;transition:.2s}
+    .tgl-wrap input:checked+.tgl-slider{background:var(--c1)}
+    .tgl-wrap input:checked+.tgl-slider:before{transform:translateX(22px)}
+    .preview-wa{background:#e3f5d8;border-radius:11px;padding:16px 18px;font-size:13px;line-height:1.75;white-space:pre-wrap;word-break:break-word;color:#111;border:1px solid #c5e8a7}
+
+    /* ── ORDEM DE SERVIÇO ── */
+    .os-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:50px;font-size:11px;font-weight:700}
+    .os-agendado{background:var(--blue-bg);color:var(--blue)}
+    .os-concluido{background:var(--green-bg);color:var(--green)}
+    .os-cancelado{background:var(--red-bg);color:var(--red)}
+    .os-atrasado{background:#fff7ed;color:#c2410c}
+
+    /* ── HISTÓRICO ── */
+    /* minmax(0,…): com `1fr` puro a coluna nao encolhe abaixo do min-content e um
+       valor longo (ex.: "R$ 4.200,00" com rotulo grande) empurra o ultimo card
+       para fora da area visivel — apareceu em Contas a Receber. */
+    .dash{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+    /* Dashboard do Histórico ficou com 3 cards depois que #d-rec saiu
+       (Tarefa 4, 18/08) — modificador escopado em vez de mudar .dash (que
+       #ident-kpis também usa, com contagem própria de cards). Vem DEPOIS de
+       .dash de propósito pra vencer no desktop; a media query mobile de
+       .dash (abaixo) continua valendo por igual — mesma classe, ordem de
+       origem decide, e ela vem depois de tudo isso no arquivo. */
+    .dash-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .dc{background:var(--white);border-radius:var(--r);padding:12px 14px;box-shadow:var(--sh);border-top:3px solid var(--gray-mid)}
+    .dc.o{border-top-color:var(--c1)}.dc.g{border-top-color:var(--green)}.dc.y{border-top-color:var(--yellow)}.dc.b{border-top-color:var(--blue)}
+    .dc.r{border-top-color:var(--red)}
+    .dl{font-size:11px;font-weight:600;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+    .dv{font-size:22px;font-weight:800;color:var(--c2)}
+    .ds{font-size:12px;color:var(--gray);margin-top:2px}
+
+    .hf{display:flex;gap:7px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+    .fb{padding:6px 14px;border-radius:50px;border:1.5px solid var(--gray-mid);background:var(--white);font-size:12px;font-weight:600;color:var(--gray);cursor:pointer;transition:all .15s;font-family:'Instrument Sans',sans-serif}
+    .fb:hover{border-color:var(--c1);color:var(--c1)}
+    .fb.on{background:var(--c1);border-color:var(--c1);color:white}
+    .hsrch{padding:7px 13px;border:1.5px solid var(--gray-mid);border-radius:50px;font-size:13px;font-family:'Instrument Sans',sans-serif;outline:none;width:240px;margin-left:auto}
+    .hsrch:focus{border-color:var(--c1)}
+
+    .htw{overflow-x:auto}
+    .ht{width:100%;border-collapse:collapse}
+    .ht th{text-align:left;font-size:10px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;padding:9px 12px;border-bottom:2px solid var(--gray-mid);white-space:nowrap}
+    .ht td{padding:11px 12px;font-size:13px;color:var(--c2);border-bottom:1px solid var(--gray-light);vertical-align:middle}
+    .ht th:last-child,.ht td:last-child{width:1%;white-space:nowrap}
+    .ht tr:hover td{background:#fafafa}
+    .ht tr:last-child td{border-bottom:none}
+    .on{font-weight:700;color:var(--c1)}
+    .ocl{font-weight:600}.oloc{font-size:12px;color:var(--gray);margin-top:1px}
+    .osvc{font-size:12px;color:var(--gray);max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .otot{font-weight:700;white-space:nowrap}
+    .odt{font-size:12px;color:var(--gray);white-space:nowrap}
+    .opaid{font-size:12px;font-weight:600;color:var(--green)}
+    .opaid.partial{color:var(--yellow)}
+    .opaid.none{color:var(--gray)}
+
+    .ss{padding:4px 9px;border-radius:50px;border:1.5px solid var(--gray-mid);font-size:12px;font-weight:700;font-family:'Instrument Sans',sans-serif;outline:none;cursor:pointer;background:var(--white)}
+    .ss.pendente{border-color:var(--yellow);color:var(--yellow);background:var(--yellow-bg)}
+    .ss.aprovado{border-color:var(--green);color:var(--green);background:var(--green-bg)}
+    .ss.recusado{border-color:var(--red);color:var(--red);background:var(--red-bg)}
+
+    .ta{display:flex;gap:4px;align-items:center;flex-wrap:nowrap}
+    .tb{padding:8px 12px;border-radius:7px;border:1.5px solid var(--gray-mid);background:var(--white);font-size:12px;font-weight:600;cursor:pointer;font-family:'Instrument Sans',sans-serif;transition:all .15s;white-space:nowrap}
+    .tb:hover{border-color:var(--c1);color:var(--c1)}
+    .tb.d:hover{border-color:var(--red);color:var(--red)}
+    .tb.g{background:var(--green);border-color:var(--green);color:white}
+    .tb.g:hover{opacity:.85}
+
+    .empty-st{text-align:center;padding:44px 20px;color:var(--gray)}
+    .empty-st .ei{font-size:38px;margin-bottom:10px}
+
+    /* ── INSIGHTS / FILA DE FOLLOW-UP (CRM) ── */
+    .crm-trilhos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .crm-trilho-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+    .crm-trilho-titulo{font-size:13px;font-weight:800;color:var(--c2)}
+    .crm-trilho-sub{font-size:11px;color:var(--gray);font-weight:600}
+    .crm-card{background:var(--white);border-radius:var(--r);padding:11px 13px;margin-bottom:8px;box-shadow:var(--sh);border-left:3px solid var(--c1)}
+    .crm-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:5px}
+    .crm-cliente{font-size:14px;font-weight:700;color:var(--c2)}
+    .crm-valor{font-size:15px;font-weight:800;color:var(--c1);white-space:nowrap}
+    .crm-motivos{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+    .crm-motivo{font-size:10.5px;font-weight:600;background:var(--gray-light);color:var(--gray);border-radius:6px;padding:3px 7px}
+    .crm-fala{font-size:12px;color:var(--c2);background:var(--c1-light);border-radius:8px;padding:7px 9px;margin-bottom:8px;line-height:1.4;font-style:italic}
+    .crm-acts{display:flex;gap:6px;flex-wrap:wrap}
+    /* Ação principal da fila — tocada o tempo todo em campo, min. 44px (regra de acessibilidade) */
+    .crm-acts .tb{min-height:44px;padding:10px 14px}
+    @media(max-width:768px){ .crm-trilhos{grid-template-columns:1fr} }
+
+    /* ── Barra de estágio (fase do orçamento por idade) ── */
+    .fase-barra{display:flex;height:26px;border-radius:8px;overflow:hidden;background:var(--gray-light)}
+    .fase-seg{border:none;padding:0;cursor:pointer;font-family:'Instrument Sans',sans-serif;font-size:11px;font-weight:800;color:#fff;
+             display:flex;align-items:center;justify-content:center;transition:filter .15s;min-width:0}
+    .fase-seg:hover{filter:brightness(1.08)}
+    .fase-seg.off{opacity:.35}
+    .fase-leg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+    /* display:block explícito — como é <button>, herdava flex de regra global
+       do projeto e os três filhos ficavam espremidos lado a lado (nome truncava
+       para "Que..."). Aqui eles precisam empilhar. */
+    .fase-item{display:block;border:none;background:none;padding:8px 6px;border-radius:8px;cursor:pointer;text-align:left;
+              font-family:'Instrument Sans',sans-serif;border-left:3px solid transparent;transition:background .15s;min-width:0}
+    .fase-item>div{white-space:normal;overflow:visible;text-overflow:clip}
+    .fase-item:hover{background:var(--gray-light)}
+    .fase-item.on{background:var(--gray-light)}
+    .fase-nome{font-size:12px;font-weight:700;color:var(--c2)}
+    .fase-sub{font-size:10px;color:var(--gray);margin-top:1px}
+    .fase-num{font-size:13px;font-weight:800;margin-top:3px}
+    /* 375px: 4 colunas de legenda não cabem; vira 2x2 e a barra segue inteira */
+    @media(max-width:680px){
+      .fase-leg{grid-template-columns:1fr 1fr}
+      .fase-seg{font-size:10px}
+    }
+    .load{display:flex;align-items:center;justify-content:center;gap:9px;padding:30px;color:var(--gray);font-size:13px}
+    .spin{width:18px;height:18px;border:2.5px solid var(--gray-mid);border-top-color:var(--c1);border-radius:50%;animation:spin .7s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    #btn-atualizar.girando{animation:spin .8s linear infinite}
+
+    /* ── CONFIGURAÇÕES DA EMPRESA ── */
+    .color-row{display:flex;align-items:center;gap:10px}
+    .color-row input[type=color]{width:40px;height:36px;border:1.5px solid var(--gray-mid);border-radius:7px;cursor:pointer;padding:2px}
+    .color-row input[type=text]{flex:1}
+    .logo-upload{border:2px dashed var(--gray-mid);border-radius:10px;padding:20px;text-align:center;cursor:pointer;transition:all .2s;position:relative}
+    .logo-upload:hover{border-color:var(--c1);background:var(--c1-light)}
+    .logo-upload input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+    .loja-cfg-block{border:1.5px solid var(--gray-mid);border-radius:12px;padding:16px;margin-bottom:14px;transition:border-color .15s}
+    .loja-cfg-block:focus-within{border-color:var(--c1)}
+    .loja-cfg-hdr{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+    .loja-cfg-badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;background:var(--c1-light);color:var(--c1)}
+    .loja-cfg-title{font-size:14px;font-weight:700;color:var(--c2)}
+    .loja-logo-sm{width:40px;height:40px;object-fit:contain;border-radius:6px;border:1.5px solid var(--gray-mid);display:none}
+    .loja-logo-upload-sm{border:2px dashed var(--gray-mid);border-radius:8px;padding:10px;text-align:center;cursor:pointer;transition:all .2s;position:relative;font-size:12px;color:var(--gray)}
+    .loja-logo-upload-sm:hover{border-color:var(--c1);background:var(--c1-light)}
+    .loja-logo-upload-sm input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+    .logo-preview{max-height:64px;max-width:200px;margin-top:10px;display:none;border-radius:6px}
+    .seg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .seg-btn{padding:10px;border:2px solid var(--gray-mid);border-radius:10px;background:var(--white);font-family:'Instrument Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;text-align:center;transition:all .15s}
+    .seg-btn:hover{border-color:var(--c1);color:var(--c1)}
+    .seg-btn.on{border-color:var(--c1);background:var(--c1-light);color:var(--c1)}
+    .btn-primary{background:var(--c1);color:white;border:none;border-radius:10px;padding:12px 24px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Instrument Sans',sans-serif;width:100%;transition:opacity .2s}
+    .btn-primary:hover{opacity:.9}
+
+    /* ── SETUP ── */
+    .setup-h{text-align:center;padding:32px 20px 24px}
+    .setup-h h1{font-size:24px;font-weight:800;margin-bottom:7px}
+    .setup-h p{color:var(--gray);font-size:14px;max-width:460px;margin:0 auto}
+    .steps{display:flex;flex-direction:column;gap:14px;margin-bottom:20px}
+    .step{display:flex;gap:12px;align-items:flex-start}
+    .sn{background:var(--c1);color:white;font-size:13px;font-weight:800;min-width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+    .sb strong{display:block;font-size:14px;font-weight:700;margin-bottom:2px}
+    .sb p{font-size:13px;color:var(--gray);line-height:1.5}
+    .sb code{background:var(--gray-light);border:1px solid var(--gray-mid);border-radius:5px;padding:2px 6px;font-size:12px;font-family:monospace;color:var(--c1);display:block;margin-top:7px;word-break:break-all;white-space:pre-wrap}
+
+    /* ── TOAST (Tarefa 3c, 14/08) — severidade/título/ação, referência
+       Fluxa Feedback.dc.html. toast(msg) sem opts continua funcionando
+       (~80 chamadas existentes, cai em tipo 'info'). ── */
+    .toast{position:fixed;bottom:26px;left:50%;opacity:0;transform:translate(-50%,14px) scale(.97);background:#FFFFFF;border:1px solid #DFE5EE;border-radius:12px;box-shadow:0 16px 32px -18px rgba(16,28,48,.45);padding:13px 15px;display:flex;align-items:flex-start;gap:11px;min-width:280px;max-width:min(560px,calc(100vw - 32px));z-index:9999;pointer-events:none;overflow:hidden}
+    @media(max-width:680px){.toast{bottom:72px}}
+    .toast.on{animation:fx-toast-in 220ms cubic-bezier(.2,.8,.2,1) both;pointer-events:auto}
+    .toast-ico{width:22px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;font-size:13px;font-weight:700;line-height:1}
+    .toast-tx{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+    .toast-title{font-size:13px;font-weight:600;color:#101720;line-height:1.35}
+    .toast-msg{font-size:12px;color:#4E5867;line-height:1.45;text-wrap:pretty;overflow-wrap:break-word}
+    .toast-acao{font-family:'Instrument Sans',sans-serif;font-size:12px;font-weight:600;color:#0B62CE;background:#E7F0FC;border:none;border-radius:8px;padding:7px 11px;cursor:pointer;flex-shrink:0;align-self:center}
+    .toast-close{font-family:'Instrument Sans',sans-serif;font-size:15px;line-height:1;color:#8D99A9;background:none;border:none;cursor:pointer;padding:3px;flex-shrink:0;align-self:flex-start}
+    .toast-bar{position:absolute;left:0;right:0;bottom:0;height:2px;transform-origin:left;animation:fx-bar linear both}
+
+    /* ── SHELL DE JANELA (Tarefa 3c, 14/08) — confirmar() migrado primeiro
+       (~35 chamadas, é o mais usado); os outros modais (.modal-bg/.modal,
+       abaixo) migram depois, um de cada vez, como o plano de acabamento
+       registra. ── */
+    .rd-modal-bg{position:fixed;inset:0;background:rgba(16,28,48,.42);z-index:900;display:none;align-items:center;justify-content:center;padding:20px}
+    .rd-modal-bg.on{display:flex;animation:fx-fade-in 160ms ease-out both}
+    .rd-modal{width:100%;max-width:440px;background:#FFFFFF;border-radius:14px;box-shadow:0 24px 60px -24px rgba(16,28,48,.5);padding:22px 24px;display:flex;flex-direction:column;gap:14px;animation:fx-card-in 200ms cubic-bezier(.2,.8,.2,1) both}
+    .rd-modal-grip{display:none}
+    .rd-modal-head{display:flex;align-items:flex-start;gap:13px}
+    .rd-modal-ico{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:17px;font-weight:700;line-height:1;background:#E7F0FC;color:#1F5FA8}
+    .rd-modal-headtx{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
+    .rd-modal-headtx h3{margin:0;font-size:17px;font-weight:600;color:#101720;letter-spacing:-0.01em;line-height:1.25}
+    .rd-modal-headtx p{margin:0;font-size:13px;color:#4E5867;line-height:1.5;text-wrap:pretty}
+    .rd-modal-detail{background:#F7F9FC;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:7px}
+    .rd-modal-detail.destrutivo{background:#FBEAE7}
+    .rd-modal-detail-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+    .rd-modal-detail-row span:first-child{font-size:12px;color:#4E5867}
+    .rd-modal-detail-row span:last-child{font-size:13px;font-weight:600;color:#101720;font-variant-numeric:tabular-nums;text-align:right}
+    .rd-modal-acts{display:flex;gap:9px;margin-top:2px}
+    .rd-modal-btn{flex:1;font-family:'Instrument Sans',sans-serif;font-size:14px;font-weight:600;border-radius:10px;padding:12px;cursor:pointer;transition:background .12s,border-color .12s}
+    .rd-modal-btn-nao{background:#FFFFFF;color:#333C4A;border:1px solid #DFE5EE}
+    .rd-modal-btn-nao:hover{background:#F7F9FC}
+    .rd-modal-btn-nao:focus-visible,.rd-modal-btn-nao:focus{outline:none;border-color:#0B62CE;box-shadow:0 0 0 3px rgba(11,98,206,.18)}
+    .rd-modal-btn-nao.destrutivo{border-color:#0B62CE}
+    .rd-modal-btn-sim{background:#0B62CE;color:#FFFFFF;border:none}
+    .rd-modal-btn-sim:hover{background:#084C9F}
+    .rd-modal-btn-sim:focus-visible{outline:2px solid #0B62CE;outline-offset:2px}
+    .rd-modal-btn-sim.destrutivo{background:#9C3A2E}
+    .rd-modal-btn-sim.destrutivo:hover{background:#82291F}
+    .rd-modal-hint{font-size:11px;color:#6B7686;text-align:center}
+    /* Título/subtítulo genéricos pra modal sem o bloco ícone+título+mensagem
+       de confirmar() — usados nos modais de formulário migrados na
+       Tarefa 12 (crm-contato-bg/receb-bg/aprov-os-bg). */
+    .rd-modal>h3{margin:0;font-size:17px;font-weight:600;color:#101720;letter-spacing:-0.01em;line-height:1.25}
+    .rd-modal-sub{font-size:13px;color:#4E5867;line-height:1.5;margin:0}
+    /* Larguras alternativas (Tarefa 13) — modificador, não inline style: o
+       max-width:100% do media query abaixo só vence porque veio depois no
+       CSS na mesma especificidade; inline no elemento venceria o media
+       query também e travaria a folha mobile numa largura de desktop
+       (mesmo bug já documentado na Fase 7 do redesign, com grid-columns). */
+    .rd-modal-wide{max-width:560px;max-height:90vh;overflow-y:auto}
+    .rd-modal-narrow{max-width:340px;text-align:center}
+    .rd-modal-narrow img{width:200px;height:200px;border:1px solid #DFE5EE;border-radius:8px;align-self:center}
+    @media(max-width:680px){
+      .rd-modal-bg{align-items:flex-end;padding:0}
+      .rd-modal{max-width:100%;border-radius:18px 18px 0 0;animation:fx-sheet-in 240ms cubic-bezier(.2,.8,.2,1) both;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+      .rd-modal-grip{display:block;width:38px;height:4px;border-radius:999px;background:#DFE5EE;align-self:center;margin-bottom:-4px}
+    }
+
+    @keyframes fx-toast-in{from{opacity:0;transform:translate(-50%,14px) scale(.97)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+    @keyframes fx-fade-in{from{opacity:0}to{opacity:1}}
+    @keyframes fx-card-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+    @keyframes fx-sheet-in{from{transform:translateY(100%)}to{transform:translateY(0)}}
+    @keyframes fx-bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+    @media(prefers-reduced-motion:reduce){
+      .toast.on,.rd-modal-bg.on,.rd-modal,.toast-bar{animation-duration:.01ms!important}
+    }
+
+    /* .modal-bg/.modal/.modal-acts/.btn-pri removidos (Tarefa 13, 15/08) —
+       dup-modal-bg era o último uso; todos os modais migraram pro shell
+       .rd-modal-bg/.rd-modal. .btn-sec continua: ainda usado em 3 pontos
+       fora deste escopo (NF-e download XML, produto, config de empresa). */
+    .btn-sec{flex:1;padding:11px;border:2px solid var(--gray-mid);border-radius:9px;background:var(--white);font-size:14px;font-weight:700;cursor:pointer;font-family:'Instrument Sans',sans-serif}
+
+    /* ── SR-ONLY (acessibilidade) ── */
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+    /* ── SKIP LINK ── */
+    .skip-link{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}.skip-link:focus{position:fixed;left:50%;transform:translateX(-50%);top:8px;width:auto;height:auto;padding:8px 18px;background:var(--c1);color:white;font-size:14px;font-weight:700;border-radius:8px;z-index:99999;text-decoration:none}
+
+    /* ── REQUIRED FIELD INDICATOR ── */
+    label.req::after{content:' *';color:var(--red);font-size:12px}
+    /* Contorno temporário quando o campo obrigatório foi deixado em branco —
+       some sozinho assim que a pessoa começa a preencher (avisarCampoObrigatorio, app.js) */
+    .campo-obrig-erro{border-color:var(--red)!important;box-shadow:0 0 0 2px var(--red-bg)}
+
+    /* ── CALENDAR MOBILE ── */
+    @media(max-width:600px){
+      .cal-grid{grid-template-columns:repeat(7,1fr)!important}
+      .cal-day{min-width:0!important;font-size:11px!important;padding:6px 2px!important}
+      /* Tabela do calendário cabe na tela (sem scroll lateral) */
+      .cal-wrap{overflow-x:visible}
+      .cal{min-width:0!important}
+      .cal th{padding:6px 1px!important;font-size:10px!important}
+      .cal td{min-width:0!important;padding:2px 1px!important;height:auto!important;min-height:46px}
+      /* Eventos viram bolinhas coloridas por status; toque abre o detalhe */
+      .cal-ev{display:inline-block;width:11px;height:11px;padding:0!important;margin:1px 2px 1px 0!important;
+              border-radius:50%;font-size:0!important;line-height:0;vertical-align:middle;overflow:hidden}
+    }
+
+    /* ── PRINT ── */
+    .pdoc{display:none}
+    @media print{
+      *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
+      @page{margin:0;size:A4}
+      .pdoc.print-active+.pdoc.print-active{page-break-before:always}
+      html,body{background:white;font-family:'Instrument Sans',sans-serif;margin:0;padding:0}
+      .hdr,.wrap,.toast,.modal-bg{display:none!important}
+      .sidebar,.sidebar-overlay{display:none!important}
+      .mob-nav,#mob-nav{display:none!important}
+      body{padding-left:0!important}
+      .pdoc{display:none!important}
+      .pdoc.print-active{display:block!important;width:100%;font-family:'Instrument Sans',sans-serif;font-size:13px}
+    }
+
+    /* ── ESTILO DO DOCUMENTO (PDF/print) ──────────────────────────────────────
+       FORA de @media print de propósito: html2canvas/html2pdf NÃO aplica estilos
+       de @media print — sem isto o PDF sai sem formatação (em branco). Estas regras
+       ficam invisíveis no uso normal porque .pdoc{display:none}; só aparecem ao
+       imprimir (.print-active) ou quando o elemento é exibido p/ gerar o PDF. */
+    .pdoc{font-family:'Instrument Sans',sans-serif;font-size:13px;background:white;color:#111827}
+      /* ── HEADER BLOCK ── */
+      .pd-header{padding:20px 28px;display:flex!important;justify-content:space-between;align-items:center;gap:16px}
+      .pd-hdr-brand{display:flex!important;align-items:center;gap:14px;flex:1;min-width:0}
+      .pd-hdr-logo-img{height:52px;width:52px;border-radius:12px;object-fit:cover;display:none!important;flex-shrink:0}
+      .pd-hdr-logo-img.has-logo{display:block!important}
+      .pd-hdr-logo-initials{height:52px;width:52px;border-radius:12px;background:rgba(255,255,255,.2);display:none!important;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:white;flex-shrink:0}
+      .pd-hdr-logo-initials.show-init{display:flex!important}
+      .pd-hdr-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+      .pd-hdr-nome{font-size:22px;font-weight:800;color:white;letter-spacing:-.5px;line-height:1.1}
+      .pd-hdr-sub{font-size:8px;font-weight:700;letter-spacing:3px;color:rgba(255,255,255,.65);text-transform:uppercase;margin-top:2px}
+      .pd-hdr-tagline{font-size:11px;color:rgba(255,255,255,.82);margin-top:3px;font-style:italic;line-height:1.4}
+      .pd-escopo{margin-bottom:14px}
+      .pd-escopo-txt{font-size:13px;color:#374151;line-height:1.65;background:#f8f9fb;border-left:3px solid var(--c1,#C45E0A);padding:10px 14px;border-radius:0 8px 8px 0;white-space:pre-wrap}
+      .pd-hdr-doc{text-align:right;flex-shrink:0}
+      .pd-doctype-badge{display:inline-block;border:1.5px solid rgba(255,255,255,.4);color:rgba(255,255,255,.8);font-size:8px;font-weight:700;padding:3px 10px;border-radius:50px;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}
+      .pd-docnum{font-size:30px;font-weight:800;color:white;line-height:1;letter-spacing:-1px}
+
+      /* ── META STRIP ── */
+      .pd-meta-strip{background:#f8f9fa;padding:9px 28px;display:flex!important;justify-content:space-between;align-items:center;border-bottom:1px solid #e9ecef}
+      .pd-meta-left{font-size:11px;color:#6b7280}
+      .pd-meta-right{font-size:11px;color:#6b7280;text-align:right;line-height:1.6}
+
+      /* ── PAGE PADDING ── */
+      .pd-content{padding:20px 28px 24px}
+
+      /* ── SECTION LABEL ── */
+      .pd-sl{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:#9ca3af;margin-bottom:8px}
+
+      /* ── CLIENT CARD ── */
+      .pd-cli-card{display:flex!important;border:1.5px solid #e9ecef;border-radius:10px;overflow:hidden;margin-bottom:18px}
+      .pd-cli-bar{width:5px;flex-shrink:0}
+      .pd-cli-info{padding:13px 16px;flex:1}
+      .pd-cli-nm{font-size:17px;font-weight:700;color:#111827;line-height:1.2}
+      .pd-cli-loc{font-size:11.5px;color:#6b7280;margin-top:3px}
+
+      /* ── SERVICES TABLE ── */
+      .pd-tbl-wrap{border:1.5px solid #e9ecef;border-radius:10px;overflow:hidden;margin-bottom:0}
+      .pd-tbl{width:100%;border-collapse:collapse}
+      .pd-tbl thead th{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:10px 14px;text-align:left;color:white}
+      .pd-tbl thead th:last-child{text-align:right}
+      .pd-tbl thead th:first-child{text-align:center;width:40px}
+      .pd-tbl tbody tr:nth-child(even){background:#f9fafb}
+      .pd-tbl tbody tr:last-child td{border-bottom:none}
+      .pd-tbl tbody td{padding:11px 14px;font-size:12.5px;border-bottom:1px solid #f3f4f6;color:#374151;line-height:1.3}
+      .pd-tbl tbody td:first-child{text-align:center;color:#9ca3af;font-size:11px;font-weight:600}
+      .pd-tbl tbody td:last-child{text-align:right;font-weight:600;color:#111827}
+
+      /* ── TOTALS ── */
+      .pd-totals-wrap{border:1.5px solid #e9ecef;border-top:none;border-radius:0 0 10px 10px;padding:10px 14px 12px;margin-bottom:16px}
+      .pd-tot-row{display:flex!important;justify-content:space-between;align-items:center;padding:3px 0;font-size:12px;color:#6b7280}
+      .pd-tot-row.is-dis{color:#16a34a;font-weight:600}
+      .pd-tot-final{display:flex!important;justify-content:space-between;align-items:center;margin-top:10px;padding:13px 16px;border-radius:9px;color:white}
+      .pd-tot-final-lbl{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.85}
+      .pd-tot-final-val{font-size:22px;font-weight:800;letter-spacing:-.5px}
+
+      /* ── INFO GRID ── */
+      .pd-grid2{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+      .pd-g2card{border:1.5px solid #e9ecef;border-radius:10px;padding:12px 15px}
+      .pd-g2lbl{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#9ca3af;margin-bottom:5px}
+      .pd-g2val{font-size:13px;font-weight:600;color:#111827}
+
+      /* ── PHOTO ── */
+      .pd-foto{width:100%;max-height:220px;object-fit:contain;border-radius:10px;margin-bottom:16px;display:block;background:#f9fafb}
+      /* fotos orçamento — PDF print */
+      .pd-fotos-section{margin-bottom:16px}
+      .pd-fotos-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#9ca3af;margin-bottom:8px}
+      .pd-fotos-grid{display:grid;gap:8px;margin-bottom:4px;justify-content:center}
+      .pd-fotos-grid img{width:100%;border-radius:8px;object-fit:cover;background:#f3f4f6;display:block;border:1px solid #e9ecef}
+
+      /* ── OBSERVATIONS ── */
+      .pd-obs-card{display:flex!important;border:1.5px solid #e9ecef;border-radius:10px;overflow:hidden;margin-bottom:16px}
+      .pd-obs-bar{width:4px;flex-shrink:0}
+      .pd-obs-inner{padding:11px 14px;flex:1;background:#fafafa}
+      .pd-obs-lbl{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#9ca3af;margin-bottom:4px}
+      .pd-obs-txt{font-size:12px;color:#374151;line-height:1.6;white-space:pre-wrap}
+
+      /* ── OS DETAILS GRID (4 cells) ── */
+      .pd-grid4{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+      .pd-g4card{border:1.5px solid #e9ecef;border-radius:10px;padding:11px 14px}
+      .pd-g4lbl{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:#9ca3af;margin-bottom:4px}
+      .pd-g4val{font-size:13px;font-weight:600;color:#111827}
+
+      /* ── SIGNATURES ── */
+      .pd-sig-area{display:flex!important;gap:28px;margin:22px 0 18px;padding-top:4px}
+      .pd-sig-blk{flex:1;text-align:center}
+      .pd-sig-line{border-bottom:1.5px solid #d1d5db;margin-bottom:7px;height:44px}
+      .pd-sig-name{font-size:10px;color:#9ca3af;letter-spacing:.3px}
+
+      /* ── FOOTER ── */
+      .pd-foot{padding:12px 28px;text-align:center;font-size:10.5px;color:rgba(255,255,255,.7);letter-spacing:.4px}
+
+      /* ── VISIT REPORT ── */
+      .pd-vis-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:#9ca3af;margin-bottom:12px;padding-bottom:6px;border-bottom:1.5px solid #e9ecef}
+      /* stats summary row */
+      .pd-vis-stats-row{display:grid!important;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+      .pd-vis-stat{border-radius:10px;padding:10px 12px;text-align:center;border:1.5px solid transparent}
+      .pd-vis-stat-n{font-size:24px;font-weight:800;line-height:1}
+      .pd-vis-stat-l{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-top:4px;opacity:.8}
+      .pd-vis-stat.s-total{background:#f8f9fb;border-color:#e9ecef;color:#374151}
+      .pd-vis-stat.s-bom{background:#dcfce7;border-color:#bbf7d0;color:#16a34a}
+      .pd-vis-stat.s-atencao{background:#fef3c7;border-color:#fde68a;color:#d97706}
+      .pd-vis-stat.s-critico{background:#fee2e2;border-color:#fecaca;color:#ef4444}
+      /* info grid – 4 cols */
+      .pd-vis-info-grid{display:grid!important;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+      .pd-vis-equip-list{display:flex!important;flex-direction:column;gap:14px;margin-bottom:16px}
+      .pd-vis-equip-item{border:1.5px solid #e9ecef;border-radius:10px;overflow:hidden;page-break-inside:avoid;break-inside:avoid}
+      .pd-vis-equip-item.st-bom{border-color:#16a34a}
+      .pd-vis-equip-item.st-atencao{border-color:#d97706}
+      .pd-vis-equip-item.st-critico{border-color:#ef4444}
+      .pd-vis-equip-hdr{display:flex!important;align-items:center;gap:10px;padding:10px 14px}
+      .pd-vis-equip-hdr.st-bom{background:#dcfce7}
+      .pd-vis-equip-hdr.st-atencao{background:#fef3c7}
+      .pd-vis-equip-hdr.st-critico{background:#fee2e2}
+      .pd-vis-equip-hdr.st-na{background:#f3f4f6}
+      .pd-vis-equip-nm{font-size:13px;font-weight:700;color:#111827;flex:1}
+      .pd-vis-equip-sub{font-size:10px;color:#6b7280;margin-top:2px;font-weight:400}
+      .pd-vis-equip-bd{font-size:10px;font-weight:700;padding:3px 10px;border-radius:50px;flex-shrink:0}
+      .bd-bom{background:#dcfce7;color:#16a34a;border:1px solid #bbf7d0}
+      .bd-atencao{background:#fef3c7;color:#d97706;border:1px solid #fde68a}
+      .bd-critico{background:#fee2e2;color:#ef4444;border:1px solid #fecaca}
+      .bd-na{background:#f3f4f6;color:#6b7280;border:1px solid #e9ecef}
+      .pd-vis-equip-body{padding:12px 14px;background:white}
+      .pd-vis-equip-obs{font-size:12px;color:#374151;line-height:1.6;margin-bottom:10px;white-space:pre-wrap;padding:8px 10px;background:#f8f9fb;border-radius:6px;border-left:3px solid #e9ecef}
+      .pd-vis-equip-obs.obs-critico{border-left-color:#ef4444;background:#fff7f7}
+      .pd-vis-equip-obs.obs-atencao{border-left-color:#d97706;background:#fffbf0}
+      .pd-vis-equip-obs.obs-bom{border-left-color:#16a34a;background:#f7fdf9}
+      /* fotos – 2 colunas, maior */
+      .pd-vis-equip-fotos{display:grid!important;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:8px}
+      .pd-vis-foto-item{display:flex;flex-direction:column;break-inside:avoid}
+      .pd-vis-foto-item img{width:100%;height:210px;object-fit:contain;border-radius:8px;background:#f9fafb;display:block!important;border:1px solid #e9ecef}
+      .pd-vis-foto-lbl{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#9ca3af;margin-top:4px;text-align:center}
+      .pd-vis-foto-lbl.antes{color:#92400e} .pd-vis-foto-lbl.depois{color:#166534}
+      /* Antes/Depois lado a lado (20/08) — o centro visual do relatório de OS:
+         cada par é um card só, com as duas fotos coladas e uma etiqueta
+         colorida embaixo de cada uma, pra não precisar de legenda separada. */
+      .pd-osr-ad-grid{display:flex;flex-direction:column;gap:14px;margin-top:8px}
+      .pd-osr-ad-pair{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;break-inside:avoid}
+      .pd-osr-ad-col{display:flex;flex-direction:column;border-radius:8px;overflow:hidden;border:1px solid #e9ecef}
+      .pd-osr-ad-col img{width:100%;height:200px;object-fit:cover;background:#f9fafb;display:block!important}
+      .pd-osr-ad-lbl{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;text-align:center;padding:6px 4px}
+      .pd-osr-ad-lbl.antes{background:#fef3c7;color:#92400e}
+      .pd-osr-ad-lbl.depois{background:#dcfce7;color:#166534}
+      /* summary table */
+      .pd-vis-sumtable{width:100%;border-collapse:collapse;margin-bottom:16px}
+      .pd-vis-sumtable th{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:8px 12px;background:#f8f9fb;text-align:left;border-bottom:1.5px solid #e9ecef}
+      .pd-vis-sumtable td{font-size:11.5px;padding:7px 12px;border-bottom:1px solid #f3f4f6;vertical-align:middle}
+      .pd-vis-sumtable tr:last-child td{border-bottom:none}
+      .st-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+      .st-dot.bom{background:#16a34a}.st-dot.atencao{background:#d97706}.st-dot.critico{background:#ef4444}.st-dot.na{background:#9ca3af}
+
+    /* ── EQUIPAMENTOS ── */
+    .eq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:4px}
+    .eq-card{background:var(--white);border-radius:var(--r);padding:18px;box-shadow:var(--sh);border-left:4px solid var(--c1);position:relative}
+    .eq-card.garantia-ok{border-left-color:var(--green)}
+    .eq-card.garantia-alerta{border-left-color:var(--yellow)}
+    .eq-card.garantia-vencida{border-left-color:var(--red)}
+    .eq-tipo{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--c1);margin-bottom:4px}
+    .eq-nome{font-size:15px;font-weight:700;color:var(--c2);margin-bottom:2px}
+    .eq-cli{font-size:12px;color:var(--gray);margin-bottom:10px}
+    .eq-info{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:12px}
+    .eq-inf{font-size:11px;color:var(--gray)}
+    .eq-inf strong{display:block;font-size:12px;color:var(--c2);font-weight:600}
+    .eq-acts{display:flex;gap:6px;flex-wrap:wrap}
+    .eq-alerta{background:var(--yellow-bg);color:var(--yellow);font-size:11px;font-weight:700;padding:3px 8px;border-radius:50px;margin-bottom:8px;display:inline-block}
+    .eq-alerta.vencida{background:var(--red-bg);color:var(--red)}
+    .qr-modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:600;display:none;align-items:center;justify-content:center}
+    .qr-modal-bg.on{display:flex}
+    /* Título sticky dentro de modais com scroll — × sempre visível. Só
+       .qr-modal-bg (ainda usada por 13 modais de Estoque/Compras) — a
+       vistoria de QR e a de NF-e migraram pro shell .rd-modal (Tarefa 13). */
+    .qr-modal-bg .ct{position:sticky;top:0;z-index:2;background:var(--white);margin-top:-6px;padding-top:6px}
+
+    /* ── PIN OVERLAY ── */
+    .pin-overlay{position:fixed;inset:0;background:var(--c2);z-index:9000;display:flex;align-items:center;justify-content:center}
+    .pin-box{background:var(--white);border-radius:20px;padding:40px 32px;width:320px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+    .pin-title{font-size:22px;font-weight:800;color:var(--c2);margin-bottom:8px}
+    .pin-sub{font-size:13px;color:var(--gray);margin-bottom:24px}
+    .pin-input{width:100%;padding:14px;text-align:center;font-size:28px;font-weight:800;letter-spacing:12px;border:2px solid var(--gray-mid);border-radius:12px;outline:none;font-family:'Instrument Sans',sans-serif;color:var(--c2);margin-bottom:12px}
+    .pin-input:focus{border-color:var(--c1)}
+    .pin-err{font-size:13px;color:var(--red);font-weight:600;min-height:18px;margin-bottom:12px}
+    .pin-btn{width:100%;padding:14px;background:var(--c1);color:white;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:'Instrument Sans',sans-serif}
+    .pin-btn:hover{opacity:.9}
+
+    /* ── VENCIDO STATUS ── */
+    .ss.vencido{border-color:#6b7280;color:#6b7280;background:#f3f4f6}
+
+    /* ── CLIENT SUGGESTIONS ── */
+    .cli-suggestions{position:absolute;top:100%;left:0;right:0;background:white;border:1.5px solid var(--gray-mid);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.1);z-index:100;max-height:180px;overflow-y:auto;margin-top:2px}
+    .cli-suggestion-item{padding:9px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--gray-light);color:var(--c2)}
+    .cli-suggestion-item:last-child{border-bottom:none}
+    .cli-suggestion-item:hover{background:var(--c1-light);color:var(--c1)}
+    .cli-suggestion-item .cli-sug-name{font-weight:600}
+    .cli-suggestion-item .cli-sug-tel{font-size:11px;color:var(--gray)}
+    .cli-input-wrap{position:relative;display:flex;align-items:center;gap:6px}
+    .cli-input-wrap input{flex:1;min-width:0}
+    .cli-search-btn{flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--gray-light);border:1.5px solid var(--gray-mid);border-radius:8px;padding:0 10px;height:38px;font-size:15px;cursor:pointer;color:var(--gray);transition:all .15s;line-height:1}
+    .cli-search-btn:hover{background:var(--c1-light);border-color:var(--c1);color:var(--c1)}
+    /* ── MODAL BUSCA CLIENTE ── */
+    .modal-cli-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:800;display:flex;align-items:center;justify-content:center;padding:16px}
+    .modal-cli-box{background:white;border-radius:16px;padding:22px;width:100%;max-width:480px;max-height:80vh;display:flex;flex-direction:column;gap:14px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+    .modal-cli-inp{width:100%;padding:10px 14px;border:1.5px solid var(--gray-mid);border-radius:8px;font-size:14px;font-family:'Instrument Sans',sans-serif;outline:none;color:var(--c2)}
+    .modal-cli-inp:focus{border-color:var(--c1)}
+    .modal-cli-lista{flex:1;overflow-y:auto;border:1.5px solid var(--gray-mid);border-radius:8px;min-height:80px;max-height:340px}
+    .modal-cli-item{padding:11px 14px;cursor:pointer;border-bottom:1px solid var(--gray-light)}
+    .modal-cli-item:last-child{border-bottom:none}
+    .modal-cli-item:hover{background:var(--c1-light)}
+    .modal-cli-item .mcn{font-weight:600;font-size:14px;color:var(--c2)}
+    .modal-cli-item .mcd{font-size:11px;color:var(--gray);margin-top:2px}
+
+    /* ── CLIENTES PAGE ── */
+    .cli-card{background:var(--white);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .cli-card-info .cli-card-nome{font-size:15px;font-weight:700;color:var(--c2)}
+    .cli-card-info .cli-card-det{font-size:12px;color:var(--gray);margin-top:3px}
+    .cli-form-inline{background:var(--c1-light);border:2px dashed var(--c1);border-radius:var(--r);padding:20px;margin-bottom:16px}
+
+    /* ── AGENDAMENTO ── */
+    .cal-wrap{overflow-x:auto;margin-bottom:16px}
+    .cal{width:100%;border-collapse:collapse;min-width:600px}
+    .cal th{background:var(--c2);color:white;padding:8px 6px;font-size:11px;font-weight:700;text-align:center}
+    .cal td{border:1px solid var(--gray-mid);padding:4px;vertical-align:top;min-width:80px;height:70px;font-size:11px}
+    .cal td.hoje{background:var(--c1-light)}
+    .cal td.outro-mes{background:#fafafa;color:var(--gray)}
+    .cal-ev{background:var(--c1);color:white;border-radius:4px;padding:2px 5px;margin-bottom:2px;font-size:10px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .cal-ev.agendado{background:var(--blue)}
+    .cal-ev.concluido{background:var(--green)}
+    .cal-ev.cancelado{background:var(--red)}
+    .cal-nav{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+    .cal-nav button{background:none;border:1.5px solid var(--gray-mid);border-radius:8px;padding:6px 12px;cursor:pointer;font-family:'Instrument Sans',sans-serif;font-size:13px;font-weight:600}
+    .cal-nav span{font-size:15px;font-weight:800;color:var(--c2)}
+    .agenda-card{background:var(--white);border-radius:var(--r);padding:16px;box-shadow:var(--sh);border-left:4px solid var(--c1);margin-bottom:10px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+    .agenda-info{flex:1;min-width:0}
+    .agenda-titulo{font-size:14px;font-weight:700;color:var(--c2)}
+    .agenda-sub{font-size:12px;color:var(--gray);margin-top:2px}
+    .agenda-badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:50px;white-space:nowrap}
+    .checkin-bar{background:var(--green-bg);border:1px solid var(--green);border-radius:10px;padding:12px 16px;margin-bottom:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .checkin-timer{font-size:20px;font-weight:800;color:var(--green);font-variant-numeric:tabular-nums;min-width:70px}
+
+    /* ── LOCAIS VISTORIA ── */
+    /* ── LOCAIS: página header ── */
+    .loc-page-header{background:var(--white);border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px;margin-bottom:14px}
+    .loc-page-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .loc-mes-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+    .loc-mes-nav{display:flex;align-items:center;gap:8px}
+    .loc-mes-nav button{background:none;border:1.5px solid var(--gray-mid);border-radius:8px;padding:5px 11px;cursor:pointer;font-family:'Instrument Sans',sans-serif;font-size:14px;font-weight:700;color:var(--c2);transition:all .15s}
+    .loc-mes-nav button:hover{background:var(--gray-light)}
+    .loc-mes-label{font-size:15px;font-weight:800;color:var(--c2);min-width:110px;text-align:center}
+    .loc-stats-row{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+    .loc-stat{background:var(--gray-light);border-radius:8px;padding:7px 14px;display:flex;align-items:center;gap:7px}
+    .loc-stat-icon{font-size:16px;line-height:1}
+    .loc-stat-info .loc-stat-val{font-size:16px;font-weight:800;color:var(--c2)}
+    .loc-stat-info .loc-stat-lbl{font-size:10px;color:var(--gray);font-weight:600}
+    /* ── LOCAIS: cards unificados ── */
+    .loc-ucard{background:var(--white);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:10px;border-left:4px solid var(--gray-mid);overflow:hidden}
+    .loc-ucard.feita{border-left-color:var(--green)}
+    .loc-ucard.pendente{border-left-color:var(--yellow)}
+    .loc-ucard.inativo{opacity:.5;border-left-color:var(--gray-mid)}
+    .loc-ucard-top{display:flex;align-items:center;gap:12px;padding:14px 16px}
+    .loc-ucard-icon{font-size:22px;flex-shrink:0}
+    .loc-ucard-info{flex:1;min-width:0}
+    .loc-ucard-nome{font-size:14px;font-weight:800;color:var(--c2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    @media(max-width:680px){
+      .loc-ucard-top{flex-wrap:wrap}
+      .loc-ucard-acts{width:100%;justify-content:flex-start;margin-top:8px}
+      .loc-ucard-acts .btn-primary{flex:1;text-align:center;justify-content:center}
+    }
+    .loc-ucard-det{font-size:12px;color:var(--gray);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .loc-ucard-status{font-size:11px;font-weight:700;margin-top:4px}
+    .loc-ucard-status.ok{color:var(--green)}
+    .loc-ucard-status.pend{color:#d97706}
+    .loc-ucard-acts{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;align-items:center}
+    .loc-ucard-footer{border-top:1px solid var(--gray-light);padding:8px 16px;display:flex;gap:8px;background:#fafafa}
+    /* ── LOCAIS: form e outros ── */
+    .loc-add-form{background:var(--c1-light);border:2px dashed var(--c1);border-radius:var(--r);padding:20px;margin-bottom:16px}
+    .loc-add-form .ct{border-bottom-color:var(--c1-light)}
+    .loc-inactive{opacity:.5}
+    .loc-empty{text-align:center;padding:40px 20px;color:var(--gray);font-size:13px}
+    .loc-empty-icon{font-size:40px;margin-bottom:10px}
+    .loc-empty-txt{margin-bottom:16px;line-height:1.6}
+    /* ── EQUIPAMENTOS NO FORMULÁRIO DO PLANO ── */
+    .loc-eq-row{display:grid;grid-template-columns:1.6fr 1fr 1fr auto;gap:8px;align-items:end;background:#fff;padding:10px;border-radius:8px;border:1.5px solid var(--gray-mid);margin-bottom:6px}
+    .loc-eq-row label{font-size:11px;font-weight:600;color:var(--gray);display:block;margin-bottom:3px}
+    .loc-eq-row input{width:100%;padding:7px 10px;border:1.5px solid var(--gray-mid);border-radius:7px;font-size:12px;font-family:'Instrument Sans',sans-serif;color:var(--c2);outline:none}
+    .loc-eq-row input:focus{border-color:var(--c1)}
+    .loc-eq-del{background:none;border:1.5px solid var(--red);border-radius:7px;color:var(--red);width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;flex-shrink:0}
+    /* ── EQUIPAMENTOS NO MODAL DE CONCLUSÃO ── */
+    .cv-eq-row{border:1.5px solid var(--gray-mid);border-radius:10px;padding:12px;margin-bottom:10px;transition:border-color .15s}
+    .cv-eq-row.st-bom{border-color:var(--green)}
+    .cv-eq-row.st-atencao{border-color:var(--yellow)}
+    .cv-eq-row.st-critico{border-color:var(--red)}
+    .cv-eq-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;gap:8px}
+    .cv-eq-name{font-weight:700;font-size:13px;color:var(--c2)}
+    .cv-eq-sub{font-size:11px;color:var(--gray);margin-top:1px}
+    .cv-eq-badges{display:flex;gap:4px;flex-wrap:wrap;flex-shrink:0}
+    .cv-eq-badge{padding:3px 8px;border-radius:20px;font-size:10px;font-weight:700;cursor:pointer;border:1.5px solid transparent;transition:all .1s}
+    .cv-eq-badge.bom{background:#f0fdf4;color:var(--green);border-color:#bbf7d0}
+    .cv-eq-badge.bom.on{background:var(--green);color:#fff;border-color:var(--green)}
+    .cv-eq-badge.atencao{background:#fffbeb;color:var(--yellow);border-color:#fde68a}
+    .cv-eq-badge.atencao.on{background:var(--yellow);color:#fff;border-color:var(--yellow)}
+    .cv-eq-badge.critico{background:#fef2f2;color:var(--red);border-color:#fecaca}
+    .cv-eq-badge.critico.on{background:var(--red);color:#fff;border-color:var(--red)}
+    .cv-eq-badge.na{background:var(--gray-light);color:var(--gray);border-color:var(--gray-mid)}
+    .cv-eq-badge.na.on{background:var(--gray);color:#fff;border-color:var(--gray)}
+    .cv-eq-obs{width:100%;padding:8px 10px;border:1.5px solid var(--gray-mid);border-radius:7px;font-size:12px;font-family:'Instrument Sans',sans-serif;resize:none;outline:none;color:var(--c2);margin-top:8px}
+    .cv-eq-obs:focus{border-color:var(--c1)}
+    .cv-eq-fotos{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+    .cv-eq-thumb{width:60px;height:60px;object-fit:cover;border-radius:6px;border:1.5px solid var(--gray-mid);cursor:pointer}
+    .cv-eq-foto-btn{display:flex;align-items:center;gap:4px;padding:5px 10px;border-radius:7px;border:1.5px solid var(--blue);background:var(--blue-bg);color:var(--blue);font-size:11px;font-weight:700;cursor:pointer}
+    @media(max-width:640px){.loc-eq-row{grid-template-columns:1fr;gap:6px}}
+
+    /* ── BOTTOM NAV (mobile) ── */
+    .mob-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--c2);border-top:1px solid rgba(255,255,255,.12);z-index:300;padding-bottom:env(safe-area-inset-bottom)}
+    .mob-nb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 4px 12px;background:none;border:none;border-top:2px solid transparent;color:rgba(255,255,255,.45);font-size:10px;font-weight:700;font-family:'Instrument Sans',sans-serif;cursor:pointer;transition:all .15s;letter-spacing:.3px}
+    .mob-nb .micon{width:19px;height:19px;display:flex;align-items:center;justify-content:center}
+    .mob-nb .micon svg{width:100%;height:100%;stroke:currentColor}
+    .mob-nb.on{color:var(--c1);border-top-color:var(--c1)}
+
+    /* Responsive */
+    @media(max-width:680px){
+      .row,.row.f3,.row.f4{grid-template-columns:1fr}
+      .acts{grid-template-columns:1fr}
+      .dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+      .hsrch{width:100%;margin-left:0;margin-top:4px}
+      .seg-grid{grid-template-columns:1fr 1fr}
+
+      /* Mostrar nav inferior */
+      .mob-nav{display:flex}
+      .hdr{padding:0 10px}
+      /* Sidebar vira drawer no mobile */
+      body,body.sbar-col{padding-left:0!important}
+      .sidebar{width:var(--sidebar-w)!important;transform:translateX(-110%);transition:transform .25s ease}
+      .sidebar.mob-open{transform:translateX(0)}
+      .sidebar.collapsed .slabel{opacity:1!important;visibility:visible!important}
+      .sidebar.collapsed .snav-section-label{opacity:1!important;visibility:visible!important}
+
+      /* Padding extra no fundo para a nav bar não cobrir conteúdo */
+      .wrap{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+
+      /* Inputs 16px evita zoom automático do iOS */
+      .fl input,.fl select,.fl textarea,.srow input,.hsrch{font-size:16px!important}
+
+      /* Botões de ação maiores */
+      .ba{padding:15px 10px;font-size:14px;gap:8px}
+      .btn-add{padding:13px 16px;font-size:14px}
+
+      /* Cards */
+      .card{padding:13px 12px}
+
+      /* Dashboard */
+      .dv{font-size:17px}
+      .dc{padding:10px 11px}
+
+      /* Filtros do histórico */
+      .hf{gap:6px}
+      .fb{padding:7px 12px;font-size:12px}
+
+      /* Tabela histórico: esconde colunas menos importantes no mobile */
+      .ht th:nth-child(4),.ht td:nth-child(4){display:none}
+
+      /* Botões de ação na tabela */
+      .ta{gap:4px;flex-wrap:wrap}
+      .tb{padding:6px 8px;font-size:11px}
+
+      /* Select de status na tabela */
+      .ss{font-size:12px;padding:4px 6px}
+    }
+
+    /* ── GRÁFICO DASHBOARD ── */
+    .dash-chart-card{background:var(--white);border-radius:var(--r);padding:18px 20px;box-shadow:var(--sh);margin-bottom:20px}
+    .dash-chart-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+    .dash-chart-titulo{font-size:13px;font-weight:700;color:var(--c2)}
+    /* ── ORÇAMENTOS: navegação de mês e mini KPIs ── */
+    .orc-mes-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .orc-mes-btn{background:none;border:1.5px solid var(--gray-mid);border-radius:8px;padding:5px 11px;font-size:15px;cursor:pointer;color:var(--c2);font-family:'Instrument Sans',sans-serif;transition:all .12s}
+    .orc-mes-btn:hover{border-color:var(--c1);color:var(--c1)}
+    .orc-mes-lbl{font-size:15px;font-weight:800;color:var(--c2);min-width:140px;text-align:center;padding:0 4px}
+    .orc-todos-btn{padding:5px 14px;border-radius:50px;border:1.5px solid var(--gray-mid);background:var(--white);font-size:12px;font-weight:600;color:var(--gray);cursor:pointer;font-family:'Instrument Sans',sans-serif;transition:all .12s}
+    .orc-todos-btn.on{background:var(--c2);border-color:var(--c2);color:#fff}
+    .orc-mini-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+    .orc-mini-kpi{border-radius:10px;padding:12px 14px;border-left:4px solid transparent}
+    .orc-mini-kpi-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray);margin-bottom:4px}
+    .orc-mini-kpi-val{font-size:18px;font-weight:800;color:var(--c2);line-height:1.1}
+    .orc-mini-kpi-sub{font-size:11px;color:var(--gray);margin-top:2px}
+    @media(max-width:640px){.orc-mini-kpis{grid-template-columns:1fr 1fr}.orc-mes-lbl{min-width:110px;font-size:13px}}
+    .dash-chart-wrap{position:relative;height:180px}
+    @media(max-width:680px){.dash-chart-wrap{height:140px}}
+
+    /* ── CHECKLIST OS ── */
+    .chk-list{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+    .chk-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:var(--gray-light);border-radius:8px;transition:background .15s}
+    .chk-item.ok{background:var(--green-bg)}
+    .chk-cb{width:18px;height:18px;accent-color:var(--green);flex-shrink:0;margin-top:1px;cursor:pointer}
+    .chk-body{flex:1;min-width:0}
+    .chk-nome{font-size:13px;font-weight:600;color:var(--c2);line-height:1.3}
+    .chk-obs-inp{margin-top:5px;width:100%;font-size:12px;border:1.5px solid var(--gray-mid);border-radius:6px;padding:5px 8px;font-family:'Instrument Sans',sans-serif;color:var(--c2);outline:none;display:none;transition:border-color .15s}
+    .chk-obs-inp:focus{border-color:var(--c1)}
+    .chk-item.ok .chk-obs-inp{display:block}
+    .chk-rm{background:none;border:none;cursor:pointer;color:var(--gray);font-size:14px;padding:0 2px;flex-shrink:0;opacity:.5;line-height:1;font-family:'Instrument Sans',sans-serif}
+    .chk-rm:hover{opacity:1;color:var(--red)}
+    .chk-add-row{display:flex;gap:8px;align-items:center}
+    .chk-add-inp{flex:1;font-size:13px;border:1.5px dashed var(--gray-mid);border-radius:8px;padding:8px 12px;font-family:'Instrument Sans',sans-serif;color:var(--c2);outline:none;background:var(--white)}
+    .chk-add-inp:focus{border-color:var(--c1);border-style:solid}
+    @media(max-width:680px){.chk-add-row{flex-wrap:wrap}.chk-add-inp{width:100%}}
+
+    /* ── VISITAS / INSPEÇÕES ── */
+    .vis-equip-grid{display:flex;flex-direction:column;gap:12px;margin-bottom:4px}
+    .vis-equip-block{border:1.5px solid var(--gray-mid);border-radius:12px;overflow:hidden;transition:border-color .2s}
+    .vis-equip-block.status-bom{border-color:var(--green)}
+    .vis-equip-block.status-atencao{border-color:var(--yellow)}
+    .vis-equip-block.status-critico{border-color:var(--red)}
+    .vis-equip-hdr{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;background:var(--gray-light);user-select:none}
+    .vis-equip-hdr:hover{background:#eaecef}
+    .vis-equip-block.status-bom .vis-equip-hdr{background:var(--green-bg)}
+    .vis-equip-block.status-atencao .vis-equip-hdr{background:var(--yellow-bg)}
+    .vis-equip-block.status-critico .vis-equip-hdr{background:var(--red-bg)}
+    .vis-equip-emoji{font-size:20px;flex-shrink:0}
+    .vis-equip-nome{font-size:13px;font-weight:700;color:var(--c2);flex:1}
+    .vis-equip-badge{font-size:10px;font-weight:700;padding:3px 10px;border-radius:50px;flex-shrink:0}
+    .badge-bom{background:var(--green-bg);color:var(--green)}
+    .badge-atencao{background:var(--yellow-bg);color:var(--yellow)}
+    .badge-critico{background:var(--red-bg);color:var(--red)}
+    .badge-na{background:var(--gray-light);color:var(--gray)}
+    .vis-equip-toggle{font-size:11px;color:var(--gray);flex-shrink:0}
+    .vis-equip-body{padding:14px;background:var(--white);display:none}
+    .vis-equip-body.open{display:block}
+    .vis-status-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+    .vis-status-btn{flex:1;min-width:70px;padding:8px 6px;border-radius:8px;border:2px solid var(--gray-mid);background:var(--white);font-size:12px;font-weight:700;cursor:pointer;font-family:'Instrument Sans',sans-serif;text-align:center;transition:all .15s}
+    .vis-status-btn.sel-bom{border-color:var(--green);background:var(--green-bg);color:var(--green)}
+    .vis-status-btn.sel-atencao{border-color:var(--yellow);background:var(--yellow-bg);color:var(--yellow)}
+    .vis-status-btn.sel-critico{border-color:var(--red);background:var(--red-bg);color:var(--red)}
+    .vis-status-btn.sel-na{border-color:var(--gray);background:var(--gray-light);color:var(--gray)}
+    .vis-fotos-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+    .vis-foto-slot{border:2px dashed var(--gray-mid);border-radius:10px;min-height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative;background:var(--white);transition:border-color .2s,background .2s}
+    .vis-foto-slot:hover{border-color:var(--c1);background:var(--c1-light)}
+    .vis-foto-slot.filled{border-style:solid;border-color:var(--c1);background:var(--c1-light)}
+    .vis-foto-slot img{width:100%;height:60px;object-fit:cover;border-radius:7px}
+    .vis-foto-slot-icon{font-size:18px;margin-bottom:2px}
+    .vis-foto-slot.filled .vis-foto-slot-icon{display:none}
+    .vis-foto-rm{position:absolute;top:3px;right:3px;background:rgba(239,68,68,.85);color:white;border:none;border-radius:50%;width:18px;height:18px;font-size:11px;display:none;align-items:center;justify-content:center;cursor:pointer;font-family:'Instrument Sans',sans-serif;line-height:1;padding:0}
+    .vis-foto-slot.filled .vis-foto-rm{display:flex}
+    .vis-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+    .vis-chip{padding:7px 13px;border-radius:50px;border:1.5px solid var(--gray-mid);font-size:12px;font-weight:600;cursor:pointer;font-family:'Instrument Sans',sans-serif;background:var(--white);color:var(--gray);transition:all .15s;user-select:none}
+    .vis-chip.on{border-color:var(--c1);background:var(--c1-light);color:var(--c1)}
+    .vis-history-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-bottom:1px solid var(--gray-light);cursor:pointer;transition:background .15s}
+    .vis-history-item:last-child{border-bottom:none}
+    .vis-history-item:hover{background:var(--gray-light)}
+    .vis-hist-data{font-size:13px;font-weight:700;color:var(--c2)}
+    .vis-hist-cli{font-size:12px;color:var(--gray);margin-top:2px}
+    .vis-hist-badges{display:flex;gap:5px;flex-wrap:wrap}
+    .vis-hist-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:50px}
+    .vis-hist-acoes{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}
+    .vis-hist-botoes{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+    /* Mobile: nome/local do cliente espremido contra até 7 botões de ação
+       (📧💬✏️💰🗳️👁📥✕) na mesma linha quebrava o texto quase letra por
+       letra (achado real, print do Marcos no emulador Android — a lista
+       de vistorias é a tela mais usada em campo). Empilha o card: texto
+       ocupa a largura toda em cima, botões numa linha própria embaixo,
+       com espaço de sobra pra quebrar em 2 linhas sem espremer o nome. */
+    @media(max-width:680px){
+      .vis-history-item{flex-direction:column;align-items:stretch}
+      .vis-hist-acoes{align-items:flex-start;width:100%}
+      .vis-hist-badges,.vis-hist-botoes{justify-content:flex-start}
+    }
+    @media(max-width:680px){.vis-status-row .vis-status-btn{font-size:11px;padding:7px 4px}.vis-fotos-row{grid-template-columns:repeat(3,1fr)}}
+    @media(max-width:520px){.vis-status-btn{min-height:44px;font-size:13px!important;padding:10px 6px!important}}
+
+    /* Vistoria mobile (Fase 9c, 13/08) — barra de progresso "N de M
+       vistoriados" (some no desktop) + check-in fixo no topo + ações
+       fixas no rodapé, abaixo de 680px (mesmo corte da nav inferior). */
+    .vis-progresso-hdr{display:flex;justify-content:space-between;font-size:12px;color:var(--gray);margin-bottom:6px}
+    .vis-progresso-barra{height:5px;border-radius:3px;background:var(--gray-light);overflow:hidden}
+    .vis-progresso-barra div{height:100%;background:var(--c1);border-radius:3px;transition:width .2s}
+    @media(max-width:680px){
+      .vis-progresso-mobile{display:block;margin-bottom:12px}
+      #page-visitas #vis-checkin-bar.checkin-bar{position:sticky;top:0;z-index:20;box-shadow:0 4px 10px -6px rgba(16,28,48,.25)}
+      #page-visitas .wrap{padding-bottom:150px}
+      #vis-acts-bottom{position:fixed;left:0;right:0;bottom:64px;z-index:40;background:#fff;border-top:1px solid var(--line);padding:12px 14px;margin:0;box-shadow:0 -6px 16px -8px rgba(16,28,48,.18)}
+    }
+    /* Vistoria mobile (Fase 9c-rev, 14/08) — status por DOT no cabeçalho
+       recolhido, no lugar do emoji+pílula de texto. Só visual: o emoji/
+       badge de texto continuam existindo no DOM (nada de captura de dado
+       foi tocado), só ficam ocultos abaixo de 680px — desktop intacto.
+       Forma além de cor (ajuste em cima do commit 605ca42, mesma sessão
+       de trabalho, 14/08) — a v1 era só cor (verde/âmbar/vermelho),
+       exatamente o achado #10 da análise de usabilidade ("Estoque e
+       Vistoria comunicam status só por cor") que Estoque já tinha
+       corrigido horas antes nesta mesma sessão. Mesmo vocabulário de forma
+       usado lá: círculo cheio = bom, anel = atenção, triângulo = crítico
+       (a review sugeriu literalmente essas três formas). "Não avaliado"
+       (sem classe status-*) fica cinza cheio — não é severidade, não
+       precisa de forma própria. */
+    @media(max-width:680px){
+      .vis-equip-hdr{gap:8px}
+      .vis-equip-emoji{display:none}
+      .vis-equip-badge{display:none}
+      .vis-equip-hdr::before{content:'';width:10px;height:10px;border-radius:50%;flex-shrink:0;background:var(--gray-mid)}
+      .vis-equip-block.status-bom .vis-equip-hdr::before{background:var(--green)}
+      .vis-equip-block.status-atencao .vis-equip-hdr::before{background:transparent;border:2px solid var(--yellow);box-sizing:border-box}
+      .vis-equip-block.status-critico .vis-equip-hdr::before{background:var(--red);border-radius:2px;clip-path:polygon(50% 6%, 6% 94%, 94% 94%);width:11px;height:10px}
+    }
+    .vis-obs-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;margin-bottom:8px}
+    .vis-obs-chip{display:inline-block;padding:4px 10px;border:1.5px solid var(--gray-mid);border-radius:50px;font-size:11px;cursor:pointer;background:var(--white);color:var(--c2);font-family:'Instrument Sans',sans-serif;transition:all .15s;font-weight:600;user-select:none}
+    .vis-obs-chip:hover{background:var(--c1-light);border-color:var(--c1);color:var(--c1)}
+    .vis-precarga-banner{background:var(--c1-light);border:1.5px solid var(--c1);border-radius:12px;padding:12px 16px;margin-bottom:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .vis-precarga-banner .vpc-info{flex:1;min-width:0;font-size:13px;font-weight:600;color:var(--c2)}
+    .vis-precarga-banner .vpc-sub{font-size:11px;font-weight:400;color:var(--gray);margin-top:2px}
+    .vis-alerta-criticos{border-radius:12px;overflow:hidden;margin-bottom:14px}
+    .vis-alerta-hdr{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--red-bg);border-bottom:1.5px solid var(--red);font-size:12px;font-weight:700;color:var(--red)}
+    .vis-alerta-item{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:var(--white);border:1.5px solid var(--red);border-top:none;cursor:pointer;transition:background .15s;font-size:13px}
+    .vis-alerta-item:hover{background:var(--red-bg)}
+    .vis-alerta-item:not(:last-child){border-bottom:none}
+
+    /* ── HISTÓRICO DO CLIENTE ── */
+    .cli-hist-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:900;display:flex;align-items:flex-end;justify-content:center;padding:0}
+    @media(min-width:680px){.cli-hist-overlay{align-items:center;padding:20px}}
+    .cli-hist-box{background:var(--white);border-radius:16px 16px 0 0;width:100%;max-width:600px;max-height:84vh;display:flex;flex-direction:column;box-shadow:0 -4px 30px rgba(0,0,0,.15)}
+    @media(min-width:680px){.cli-hist-box{border-radius:16px;max-height:78vh}}
+    .cli-hist-hdr{padding:16px 20px 14px;border-bottom:1px solid var(--gray-light);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+    .cli-hist-titulo{font-size:16px;font-weight:800;color:var(--c2)}
+    .cli-hist-close{background:none;border:none;font-size:24px;cursor:pointer;color:var(--gray);line-height:1;padding:0 2px;font-family:'Instrument Sans',sans-serif}
+    .cli-hist-body{overflow-y:auto;padding:0 0 20px}
+    .cli-hist-resumo{margin:14px 20px 0;padding:14px 16px;background:var(--c1-light);border-radius:10px;display:flex;gap:0;flex-wrap:wrap}
+    .chr-item{flex:1;min-width:80px;text-align:center;padding:4px 8px}
+    .chr-item+.chr-item{border-left:1px solid var(--c1-mid)}
+    .chr-val{font-size:18px;font-weight:800;color:var(--c1);display:block;line-height:1.2}
+    .chr-label{font-size:10px;font-weight:600;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-top:3px}
+    .cli-hist-secao{padding:14px 20px 0}
+    .cli-hist-sec-titulo{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--gray);margin-bottom:8px}
+    .chi{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--gray-light)}
+    .chi:last-child{border-bottom:none}
+    .chi-desc{font-size:13px;font-weight:600;color:var(--c2)}
+    .chi-sub{font-size:11px;color:var(--gray);margin-top:2px}
+    .chi-right{text-align:right;flex-shrink:0}
+    .chi-val{font-size:13px;font-weight:700}
+    .chi-badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:50px;margin-top:4px}
+    .chi-contato{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 20px;font-size:12px;color:var(--gray);border-bottom:1px solid var(--gray-light)}
+
+    /* ── ASSINATURA PORTAL ── */
+    .sig-section{margin-top:14px;padding:16px;background:var(--white);border-radius:12px;border:1.5px solid var(--gray-mid)}
+    .sig-titulo{font-size:13px;font-weight:700;color:var(--c2);margin-bottom:3px}
+    .sig-sub{font-size:12px;color:var(--gray);margin-bottom:10px}
+    .sig-wrap{border:2px dashed var(--gray-mid);border-radius:10px;overflow:hidden;background:#fafafa;cursor:crosshair;position:relative;touch-action:none}
+    .sig-canvas{display:block;width:100%;height:130px;touch-action:none}
+    .sig-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--gray);pointer-events:none;transition:opacity .2s}
+    .sig-btns{display:flex;gap:8px;margin-top:10px}
+    .sig-btn{flex:1;padding:11px;border-radius:8px;font-size:13px;font-weight:600;font-family:'Instrument Sans',sans-serif;cursor:pointer;border:1.5px solid var(--gray-mid);background:var(--white);color:var(--c2);transition:all .15s}
+    .sig-btn:hover{border-color:var(--c1);color:var(--c1)}
+    .sig-btn.ok{background:var(--green);border-color:var(--green);color:white}
+    .sig-btn.ok:hover{opacity:.9}
+
+    /* ── RELATÓRIO FINANCEIRO ── */
+    .fin-card{background:var(--white);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh);margin-top:12px;margin-bottom:12px}
+    .fin-tabela-wrap{overflow-x:auto;margin-top:4px}
+    .fin-tabela{width:100%;border-collapse:collapse;min-width:380px}
+    .fin-tabela th{text-align:left;font-size:10px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;padding:9px 12px;border-bottom:2px solid var(--gray-mid);white-space:nowrap}
+    .fin-tabela td{padding:10px 12px;font-size:13px;color:var(--c2);border-bottom:1px solid var(--gray-light)}
+    .fin-tabela tr:hover td{background:#fafafa}
+    .fin-tabela tr.fin-total td{font-weight:700;border-top:2px solid var(--gray-mid);border-bottom:none;background:var(--gray-light)}
+    .fin-pos{color:var(--green);font-weight:700}
+    .fin-neg{color:var(--red);font-weight:700}
+    .fin-zero{color:var(--gray)}
+
+    /* ── DESPESAS ── */
+    .desp-card{background:var(--white);border-radius:var(--r);padding:15px;box-shadow:var(--sh);border-left:4px solid var(--gray-mid);margin-bottom:10px;display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+    .desp-card.pendente{border-left-color:var(--yellow)}
+    .desp-card.reembolsado{border-left-color:var(--green)}
+    .desp-icon{font-size:24px;flex-shrink:0;width:36px;text-align:center}
+    .desp-info{flex:1;min-width:0}
+    .desp-tipo{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray)}
+    .desp-desc{font-size:14px;font-weight:600;color:var(--c2);margin:2px 0}
+    .desp-meta{font-size:12px;color:var(--gray)}
+    .desp-valor{font-size:18px;font-weight:800;color:var(--c2);text-align:right;white-space:nowrap}
+    .desp-st{font-size:11px;font-weight:700;padding:3px 9px;border-radius:50px}
+    .desp-st.pendente{background:var(--yellow-bg);color:var(--yellow)}
+    .desp-st.reembolsado{background:var(--green-bg);color:var(--green)}
+    .desp-dash{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+    @media(max-width:680px){.desp-dash{grid-template-columns:1fr 1fr}}
+
+    /* Achado à parte em teste (Fase 7), não causado pelo redesign — .tb tem
+       white-space:nowrap (certo pra a maioria dos botões da tela), mas o
+       alerta de saldo negativo usa o NOME DO PRODUTO como texto do botão, e
+       um nome comprido virava um botão de 490px de largura sozinho, maior
+       que a tela toda em celular. Só aqui, sem mexer no .tb global. */
+    #estoque-alerta .tb{white-space:normal;text-align:left}
+    /* .eb ainda é usado fora da lista de produtos (botão "Usar o valor dos
+       orçamentos" no modal de reserva) — só as variantes exclusivas da
+       linha antiga (ein/eout/edit/trf/ehist) saíram. */
+    .eb{border:none;border-radius:7px;cursor:pointer;font-family:'Instrument Sans',sans-serif;transition:opacity .1s}
+    .eb:hover{opacity:.82}
+    .eb.eico{background:var(--gray-light);color:var(--c2);font-size:13px;padding:5px 9px;border-radius:7px}
+    .eb.eico.fix{background:#f0fdf4;color:#15803d}
+
+    /* ── PRODUTIVIDADE ── */
+    .prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:20px}
+    .prod-card{background:var(--white);border-radius:var(--r);padding:16px;box-shadow:var(--sh);text-align:center}
+    .prod-tec-nome{font-size:13px;font-weight:700;color:var(--c2);margin-bottom:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .prod-num{font-size:28px;font-weight:800;color:var(--c1)}
+    .prod-label{font-size:11px;color:var(--gray);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+    .prod-vs{font-size:11px;margin-top:4px}
+    .prod-up{color:var(--green)}.prod-down{color:var(--red)}.prod-eq{color:var(--gray)}
+    .prod-tabela-wrap{overflow-x:auto}
+    .prod-tabela{width:100%;border-collapse:collapse;min-width:500px}
+    .prod-tabela th{text-align:left;font-size:10px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;padding:9px 12px;border-bottom:2px solid var(--gray-mid)}
+    .prod-tabela td{padding:11px 12px;font-size:13px;color:var(--c2);border-bottom:1px solid var(--gray-light)}
+    .prod-tabela tr:hover td{background:#fafafa}
+    .prod-bar-bg{background:var(--gray-light);border-radius:50px;height:6px;margin-top:4px}
+    .prod-bar{background:var(--c1);height:6px;border-radius:50px;transition:width .4s}
+
+    /* ── PORTAL DO CLIENTE (Fase 8e do redesign, 13/08) ──
+       Sem sidebar de propósito — "sem lateral, sem jargão interno" é a
+       frase do próprio handoff pra esta tela. max-width maior que antes
+       (980px) pra caber o grid 2 colunas em desktop; abaixo de 900px
+       colapsa pra pilha única, que já era o comportamento mobile-first
+       original — nenhuma regressão no celular (onde o link é acessado
+       na maioria das vezes, vindo do WhatsApp). */
+    .portal-wrap{max-width:980px;margin:0 auto;padding:20px 14px 60px;font-family:'Instrument Sans',sans-serif}
+    .portal-header{background:var(--c2);padding:16px 20px;border-radius:16px;margin-bottom:20px;display:flex;align-items:center;gap:14px}
+    .portal-logo{width:44px;height:44px;border-radius:11px;object-fit:cover;display:none}
+    .portal-logo.has-logo{display:block}
+    .portal-nome-empresa{font-size:16px;font-weight:700;color:white;line-height:1.2}
+    .portal-sub-empresa{font-size:11px;color:rgba(255,255,255,.6);margin-top:2px}
+    .portal-nav{display:flex;gap:22px}
+    .portal-nav span{font-size:13px;font-weight:500;color:rgba(255,255,255,.55);cursor:default}
+    .portal-nav span.on{color:#fff;font-weight:600;border-bottom:2px solid var(--c1);padding-bottom:3px}
+    @media(max-width:640px){ .portal-nav{display:none} }
+    .portal-cli-nome{font-size:22px;font-weight:800;color:var(--c2);margin-bottom:4px}
+    .portal-cli-sub{font-size:13px;color:var(--gray);margin-bottom:20px}
+    .portal-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:start}
+    @media(max-width:900px){ .portal-grid{grid-template-columns:1fr} }
+    .portal-col{display:flex;flex-direction:column;gap:14px;min-width:0}
+    .portal-section{background:var(--white);border-radius:var(--r);padding:18px;margin-bottom:14px;box-shadow:var(--sh)}
+    .portal-col .portal-section{margin-bottom:0}
+    .portal-section-warn{border:1px solid var(--warn-border)}
+    .portal-section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--c1);border-bottom:2px solid var(--c1-light);padding-bottom:8px;margin-bottom:14px}
+    .portal-visita{display:flex;align-items:center;gap:14px;padding:12px;background:var(--c1-light);border-radius:10px;border-left:4px solid var(--c1)}
+    .portal-visita-data{font-size:24px;font-weight:800;color:var(--c1);min-width:50px;text-align:center;line-height:1}
+    .portal-visita-info{flex:1}
+    .portal-visita-tipo{font-size:14px;font-weight:700;color:var(--c2)}
+    .portal-visita-tec{font-size:12px;color:var(--gray);margin-top:2px}
+    .portal-os-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--gray-light)}
+    .portal-os-item:last-child{border-bottom:none}
+    .portal-os-data{font-size:11px;color:var(--gray);min-width:70px}
+    .portal-os-desc{flex:1;font-size:13px;color:var(--c2);font-weight:500}
+    .portal-eq-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--gray-light)}
+    .portal-eq-item:last-child{border-bottom:none}
+    .portal-eq-tipo{font-size:22px;width:32px;text-align:center}
+    .portal-eq-info{flex:1}
+    .portal-eq-nome{font-size:13px;font-weight:600;color:var(--c2)}
+    .portal-eq-garantia{font-size:11px;color:var(--gray);margin-top:1px}
+    .portal-orc-item{padding:12px;border-radius:10px;border:1.5px solid var(--gray-mid);margin-bottom:8px}
+    .portal-orc-num{font-size:11px;font-weight:700;color:var(--c1)}
+    .portal-orc-svcs{font-size:13px;color:var(--c2);margin:4px 0}
+    .portal-orc-total{font-size:16px;font-weight:800;color:var(--c2)}
+    .portal-wa-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;background:var(--wa);color:white;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:'Instrument Sans',sans-serif;margin-top:8px}
+    .portal-loading{text-align:center;padding:60px 20px;color:var(--gray)}
+    .portal-erro{text-align:center;padding:60px 20px}
+
+    /* ── NOTIFICAÇÕES ── */
+    .notif-template{background:var(--gray-light);border:1.5px solid var(--gray-mid);border-radius:10px;padding:14px;margin-bottom:12px}
+    .notif-template-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray);margin-bottom:8px}
+    .notif-template textarea{width:100%;border:1.5px solid var(--gray-mid);border-radius:8px;padding:10px;font-size:13px;font-family:'Instrument Sans',sans-serif;color:var(--c2);background:white;resize:vertical;min-height:100px;outline:none}
+    .notif-template textarea:focus{border-color:var(--c1)}
+    .notif-vars{font-size:11px;color:var(--gray);margin-top:6px}
+    .notif-vars code{background:white;border:1px solid var(--gray-mid);border-radius:4px;padding:1px 5px;font-size:11px;color:var(--c1)}
+
+    /* ── LOGIN (Tarefa 3d, 15/08) — alinhado ao sistema de design das outras
+       9 fases: peso 600 (não 800/900), raio 14/12/10 (não 18/22), sombra
+       0 20px 44px -28px, sem estilo inline nos campos. Referência
+       Fluxa Login.dc.html. ── */
+    .login-overlay{position:fixed;inset:0;z-index:9000;display:flex;align-items:stretch;overflow:hidden;background:#0D131B}
+    /* Painel esquerdo — mesmo #0D131B da barra lateral, não var(--c2) (que
+       muda por empresa e podia brigar com o azul da marca). */
+    .login-left{flex:0 0 440px;background:#0D131B;display:flex;flex-direction:column;padding:40px 44px;position:relative;overflow:hidden}
+    .login-brand{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+    .login-brand-logo{width:40px;height:40px;border-radius:12px;object-fit:cover;display:block;flex-shrink:0}
+    .login-brand-initials{width:40px;height:40px;border-radius:12px;background:#0B62CE;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;color:#fff;flex-shrink:0}
+    .login-brand-tx{display:flex;flex-direction:column;min-width:0}
+    .login-brand-name{font-size:17px;font-weight:600;color:#F2F6FB;letter-spacing:-.01em;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .login-brand-sub{font-size:12px;color:#93A1B3;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .login-left-foot{margin-top:auto;display:flex;flex-direction:column;gap:22px;position:relative;z-index:1}
+    .login-brand-tagline{font-size:26px;font-weight:600;color:#F2F6FB;letter-spacing:-.02em;line-height:1.25;text-wrap:pretty}
+    .login-left-feats{display:flex;flex-direction:column;gap:11px}
+    .login-left-feat{display:flex;align-items:center;gap:11px}
+    .login-left-feat svg{flex-shrink:0;stroke:#6FA8E8}
+    .login-left-feat span{font-size:13px;color:#B4C1D1}
+    .login-left-bottom{margin-top:40px;padding-top:18px;border-top:1px solid #1B2430;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}
+    .login-left-bottom span{font-size:11px;color:#6B7686}
+    .login-left-bottom a{font-size:11px;color:#93A1B3}
+
+    .login-right{flex:1;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 28px;background:#F7F9FC}
+    .login-card{background:#fff;border-radius:14px;padding:28px;width:100%;max-width:400px;box-shadow:0 20px 44px -28px rgba(16,28,48,.22);border:1px solid #DFE5EE;animation:lg-in 220ms cubic-bezier(.2,.8,.2,1) both}
+    .login-card-title{font-size:20px;font-weight:600;color:#101720;letter-spacing:-.02em;margin-bottom:4px}
+    .login-card-sub{font-size:13px;color:#4E5867;margin-bottom:0;font-weight:400}
+
+    /* Campo com ícone — mesmo padrão de borda/foco do .rd-field-box do
+       resto do app, só mais alto (42px) porque aqui é a única ação da tela. */
+    .login-input-wrap{height:42px;border:1.5px solid #C9D4E2;border-radius:10px;padding:0 13px;display:flex;align-items:center;gap:9px;background:#fff;transition:border-color .12s,box-shadow .12s}
+    .login-input-wrap:focus-within{border-color:#0B62CE;box-shadow:0 0 0 3px rgba(11,98,206,.18)}
+    .login-input-wrap svg{flex-shrink:0;stroke:#8D99A9}
+    .login-input{flex:1;min-width:0;border:none;outline:none;background:none;font-size:15px;color:#101720;font-family:'Instrument Sans',sans-serif}
+
+    .login-suggest{display:none;background:#fff;border:1px solid #DFE5EE;border-radius:10px;overflow:hidden;max-height:200px;overflow-y:auto;margin-top:4px}
+    .login-suggest-item{display:flex;align-items:center;gap:10px;padding:10px 13px;cursor:pointer;border-bottom:1px solid #EDF1F7;transition:background .1s}
+    .login-suggest-item:last-child{border-bottom:none}
+    .login-suggest-item:hover,.login-suggest-item.active{background:#F5F9FF;border-left:3px solid #0B62CE;padding-left:10px}
+    .login-suggest-avatar{width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#fff;flex-shrink:0;background:#EDF1F7;color:#41506A}
+    .login-suggest-item.active .login-suggest-avatar{background:#0B62CE;color:#fff}
+    .login-suggest-tx{display:flex;flex-direction:column;flex:1;min-width:0}
+    .login-suggest-nome{font-size:13px;font-weight:600;color:#101720;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .login-suggest-sub{font-size:11px;color:#6B7686}
+
+    .login-pin-lblrow{display:flex;align-items:baseline;justify-content:space-between}
+    .login-pin-hint{font-size:11px;color:#6B7686}
+    .login-pin-boxes{display:flex;gap:8px}
+    .login-pin-boxes.shake{animation:lg-shake 320ms cubic-bezier(.36,.07,.19,.97) both}
+    .login-pin-box{flex:1;height:52px;border:1.5px solid #C9D4E2;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600;color:#101720;transition:border-color .12s,box-shadow .12s,background .12s}
+    .login-pin-box.on{border-color:#0B62CE;box-shadow:0 0 0 3px rgba(11,98,206,.18)}
+    .login-pin-boxes.error .login-pin-box{border-color:#E9C9C3;background:#FDF6F5}
+    .login-pin-input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+
+    .login-err{margin-top:10px;background:#FBEAE7;border-radius:10px;padding:11px 13px;display:none;align-items:flex-start;gap:9px}
+    .login-err.on{display:flex}
+    .login-err-ico{width:20px;height:20px;border-radius:6px;background:#F6D9D4;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;font-weight:700;color:#9C3A2E;line-height:1}
+    .login-err-tx{display:flex;flex-direction:column;gap:2px;flex:1}
+    .login-err-title{font-size:12px;font-weight:600;color:#9C3A2E}
+    .login-err-msg{font-size:12px;color:#4E5867;line-height:1.4}
+
+    .login-remember{margin-top:14px;display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none}
+    .login-remember-box{width:18px;height:18px;border-radius:5px;border:1.5px solid #C9D4E2;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .12s,border-color .12s}
+    .login-remember-box svg{opacity:0;stroke:#fff;transition:opacity .1s}
+    .login-remember input:checked~.login-remember-box{background:#0B62CE;border-color:#0B62CE}
+    .login-remember input:checked~.login-remember-box svg{opacity:1}
+    .login-remember input:focus-visible~.login-remember-box{box-shadow:0 0 0 3px rgba(11,98,206,.18)}
+    .login-remember span:last-child{font-size:13px;color:#4E5867}
+
+    .login-btn{margin-top:18px;width:100%;padding:14px;background:#0B62CE;color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;font-family:'Instrument Sans',sans-serif;transition:background .12s;display:flex;align-items:center;justify-content:center;gap:9px}
+    .login-btn:hover{background:#084C9F}
+    .login-btn:disabled{background:#084C9F;cursor:default}
+    .login-btn-spinner{display:none;width:15px;height:15px;border-radius:999px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:lg-spin 700ms linear infinite;flex-shrink:0}
+    .login-btn.busy .login-btn-spinner{display:block}
+
+    .login-forgot{margin-top:16px;padding-top:14px;border-top:1px solid #EDF1F7;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .login-forgot span:first-child{font-size:12px;color:#6B7686}
+    .login-forgot-link{font-size:12px;font-weight:600;color:#0B62CE;cursor:pointer;background:none;border:none;font-family:'Instrument Sans',sans-serif;padding:0}
+
+    .login-pin-step{display:none}
+    .login-pin-step.show{display:block}
+    .login-pin-back{background:none;border:none;font-size:12px;color:#4E5867;cursor:pointer;font-family:'Instrument Sans',sans-serif;font-weight:600;padding:0;margin-bottom:16px;display:flex;align-items:center;gap:6px}
+    .login-pin-back:hover{color:#101720}
+    .login-pin-back svg{stroke:#4E5867}
+
+    .login-loja-step{display:none}
+    .login-loja-step.show{display:block}
+    .login-loja-grid{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+    .login-loja-btn{display:flex;align-items:center;gap:12px;padding:13px 14px;background:#fff;border:1px solid #DFE5EE;border-radius:12px;cursor:pointer;font-family:'Instrument Sans',sans-serif;transition:all .12s;width:100%;text-align:left}
+    .login-loja-btn:hover{border-color:#9FC1EC;background:#F7F9FC}
+    .login-loja-btn.current{border:1.5px solid #0B62CE;background:#F5F9FF}
+    .login-loja-check{display:none;flex-shrink:0;stroke:#0B62CE}
+    .login-loja-btn.current .login-loja-check{display:block}
+    .login-loja-circle{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:white;flex-shrink:0}
+    .login-loja-info{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+    .login-loja-info-nome{font-size:14px;font-weight:600;color:#101720}
+    .login-loja-info-sub{font-size:11px;color:#6B7686}
+    /* Rótulo de grupo dentro do picker (ex.: "Outras empresas") — reaproveita
+       o mesmo estilo dos rótulos de grupo da sidebar, só que claro (fundo
+       branco aqui, não escuro). */
+    .login-section-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:#93A1B3;margin-top:14px;margin-bottom:2px}
+
+    @keyframes lg-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes lg-shake{10%,90%{transform:translateX(-2px)}30%,70%{transform:translateX(3px)}50%{transform:translateX(-3px)}}
+    @keyframes lg-spin{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){
+      .login-card,.login-pin-boxes.shake,.login-btn-spinner{animation-duration:.01ms!important}
+    }
+
+    /* Mobile: empilha, painel escuro vira topo compacto */
+    @media(max-width:620px){
+      .login-overlay{flex-direction:column}
+      .login-left{flex:0 0 auto;padding:16px 24px 22px}
+      .login-left-foot{display:none}
+      .login-brand-logo,.login-brand-initials{width:36px;height:36px;border-radius:11px;font-size:17px}
+      .login-brand-name{font-size:15px}
+      .login-right{padding:22px 20px;justify-content:flex-start}
+      .login-card{border:none;box-shadow:none;padding:0;animation:none;max-width:none}
+      .login-input-wrap{height:46px}
+      .login-pin-box{height:58px;font-size:24px}
+      .login-remember-box{width:20px;height:20px;border-radius:6px}
+      .login-btn{padding:16px;font-size:16px;border-radius:12px}
+    }
+
+    /* ── HEADER USER BADGE ── */
+    /* Não é mais clicável (26/08) — fazia a mesma coisa que o ⚙️ ao lado
+       (os dois chamavam toggleGear()); virou só indicador de quem está
+       logado, cursor:default em vez de pointer pra não parecer botão. */
+    .hdr-user{display:flex;align-items:center;gap:6px;padding:0 10px;border-left:1px solid rgba(255,255,255,.1);cursor:default}
+    .hdr-user-avatar{width:28px;height:28px;border-radius:50%;background:var(--c1);color:white;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0}
+    .hdr-user-avatar.vendas{background:#f59e0b}
+    .hdr-user-nome{font-size:12px;font-weight:600;color:rgba(255,255,255,.7);white-space:nowrap}
+    @media(max-width:680px){.hdr-user-nome{display:none}}
+    /* ☰ do cabeçalho some no mobile (26/08) — abre a MESMA sidebar-drawer que o
+       "Mais" da nav inferior já abre (toggleSidebar() cai em openSidebar() nessa
+       largura); ter os dois é duplicar o mesmo botão em dois lugares da tela.
+       No desktop ele continua, porque lá faz outra coisa (colapsa a sidebar
+       pra só ícones, não existe "Mais" pra cobrir isso). */
+    @media(max-width:680px){.btn-sbar{display:none}}
+
+    /* ── BADGE DE EMPRESA nas listas ── */
+    .loja-badge{display:inline-block;padding:2px 7px;border-radius:50px;font-size:10px;font-weight:700;white-space:nowrap}
+    .loja-badge.loja-0{background:#fde8d0;color:#c2550a}
+    .loja-badge.loja-1{background:#dbeafe;color:#1d4ed8}
+    .loja-badge.loja-2{background:#dcfce7;color:#166534}
+    .origem-badge{display:inline-block;padding:2px 8px;border-radius:50px;font-size:10px;font-weight:600;white-space:nowrap;background:#f3e8ff;color:#7c3aed;border:1px solid #e9d5ff}
+
+    /* ── VISTA DO TÉCNICO ── */
+    .tec-os-card{background:var(--white);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);margin-bottom:10px;border-left:4px solid var(--c1)}
+    .tec-os-card.concluido{border-left-color:var(--green)}
+    .tec-os-card.cancelado{border-left-color:var(--red)}
+    .tec-os-num{font-size:11px;font-weight:700;color:var(--c1);margin-bottom:4px}
+    .tec-os-cli{font-size:15px;font-weight:700;color:var(--c2)}
+    .tec-os-det{font-size:12px;color:var(--gray);margin-top:3px}
+    .tec-os-svcs{font-size:12px;color:var(--gray);margin-top:4px;font-style:italic}
+    .tec-os-acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+
+    /* ── GESTÃO DE USUÁRIOS ── */
+    .usr-card{background:var(--white);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh);margin-bottom:8px;display:flex;align-items:center;gap:12px}
+    .usr-avatar{width:40px;height:40px;border-radius:50%;background:var(--c2);color:white;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0}
+    .usr-avatar.gestor{background:var(--c1)}
+    .usr-info{flex:1;min-width:0}
+    .usr-nome{font-size:14px;font-weight:700;color:var(--c2)}
+    .usr-det{font-size:11px;color:var(--gray);margin-top:2px}
+    .usr-badge{display:inline-block;padding:2px 8px;border-radius:50px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+    .usr-badge.gestor{background:var(--c1-light);color:var(--c1)}
+    .usr-badge.tecnico{background:var(--blue-bg);color:var(--blue)}
+    .usr-badge.vendas{background:#fef3c7;color:#d97706}
+
+    /* ── NF-e MODAL ── */
+    /* Shell (fundo/card/título/subtítulo/botões) migrou pro .rd-modal
+       (Tarefa 13) — só o que é específico da NF-e (abas, badge de status,
+       linhas de info, botões de ação) continua aqui. */
+    .nfe-tipo-tabs{display:flex;gap:8px;margin-bottom:16px}
+    .nfe-tab{flex:1;padding:10px;border:2px solid var(--gray-mid);border-radius:10px;background:var(--white);font-family:'Instrument Sans',sans-serif;font-size:13px;font-weight:700;cursor:pointer;color:var(--gray);transition:all .15s}
+    .nfe-tab.on{border-color:var(--c1);background:var(--c1-light);color:var(--c1)}
+    .nfe-status-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:50px;font-size:12px;font-weight:700;margin-bottom:14px}
+    .nfe-status-badge.pendente{background:var(--yellow-bg);color:var(--yellow)}
+    .nfe-status-badge.autorizada{background:var(--green-bg);color:var(--green)}
+    .nfe-status-badge.rejeitada{background:var(--red-bg);color:var(--red)}
+    .nfe-status-badge.processando{background:var(--blue-bg);color:var(--blue)}
+    .nfe-info-row{display:flex;gap:8px;margin-bottom:8px;font-size:13px}
+    .nfe-info-row .lbl{font-weight:600;color:var(--gray);min-width:100px;flex-shrink:0}
+    .nfe-info-row .val{color:var(--c2)}
+    .nfe-hist-item{padding:10px 0;border-bottom:1px solid var(--gray-light);display:flex;align-items:center;gap:10px}
+
+    /* ══════════════════════════════════════════════════════════════════
+       VENDA RÁPIDA / BALCÃO (Tarefa 3e.3, 15/08) — tela cheia, sem
+       sidebar/header (ver go(), que alterna .s-hidden/.no-sbar). #page-
+       venda-balcao usa position:fixed pra ocupar 100% da viewport mesmo
+       com #main-content tendo padding-left pro sidebar — o toggle de
+       classe tira o padding (.no-sbar), mas o fixed é o que garante 0
+       salto visual entre o passo de esconder o sidebar e o CSS aplicar.
+       ══════════════════════════════════════════════════════════════════ */
+    #page-venda-balcao{position:fixed;inset:0;z-index:50;background:var(--bg-app);display:none;flex-direction:column}
+    #page-venda-balcao.on{display:flex}
+    /* Recepção da Oficina (17/08) — mesmo tratamento de tela cheia, reusa
+       .vb-topbar/.vb-sair/.vb-topbar-div/.vb-topbar-titulo do balcão pra
+       consistência visual entre as duas telas "atendimento rápido". */
+    #page-oficina-recepcao{position:fixed;inset:0;z-index:50;background:var(--bg-app);display:none;flex-direction:column;overflow-y:auto}
+    #page-oficina-recepcao.on{display:flex}
+    .vb-topbar{height:60px;flex-shrink:0;background:#101720;padding:0 20px;display:flex;align-items:center;gap:14px}
+    .vb-sair{display:flex;align-items:center;gap:9px;padding-right:6px;background:none;border:none;cursor:pointer;font-family:'Instrument Sans',sans-serif;font-size:13px;font-weight:600;color:#B4C1D1}
+    .vb-sair:hover{color:#F2F6FB}
+    .vb-topbar-div{width:1px;height:26px;background:#2A3543;flex-shrink:0}
+    .vb-topbar-titulo{font-size:15px;font-weight:600;color:#F2F6FB;letter-spacing:-.01em;flex-shrink:0}
+    .vb-topbar-busca{flex:1;max-width:460px;height:40px;background:#1B2430;border:1.5px solid #0B62CE;border-radius:10px;display:flex;align-items:center;gap:10px;padding:0 13px;margin-left:8px}
+    .vb-topbar-busca input{flex:1;background:none;border:none;outline:none;font-family:'Instrument Sans',sans-serif;font-size:14px;color:#F2F6FB}
+    .vb-topbar-busca input::placeholder{color:#6B7686}
+    .vb-topbar-busca-hint{font-size:11px;font-weight:600;color:#8D99A9;background:#0D131B;padding:3px 7px;border-radius:5px;white-space:nowrap}
+    .vb-topbar-right{margin-left:auto;display:flex;align-items:center;gap:14px;flex-shrink:0}
+    .vb-topbar-loja{font-size:12px;color:#8D99A9}
+    .vb-topbar-avatar{width:30px;height:30px;border-radius:9px;background:#0B62CE;color:#FFF;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+
+    .vb-body{flex:1;display:grid;grid-template-columns:1fr 420px;min-height:0}
+    @media(max-width:1180px){ .vb-body{grid-template-columns:1fr 360px} }
+    .vb-esquerda{padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto}
+    .vb-tabs{display:flex;gap:7px;flex-wrap:wrap}
+    .vb-tab{font-size:13px;font-weight:500;color:#333C4A;background:#FFF;border:1px solid var(--line);padding:8px 14px;border-radius:9px;cursor:pointer;font-family:'Instrument Sans',sans-serif}
+    .vb-tab.on{background:#101720;color:#FFF;border-color:#101720;font-weight:600}
+    .vb-sugestoes{display:flex;flex-direction:column;gap:2px}
+    .vb-grade{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    @media(max-width:1180px){ .vb-grade{grid-template-columns:repeat(3,1fr)} }
+    .vb-card{background:#FFF;border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:9px;min-height:124px;cursor:pointer;text-align:left;font-family:'Instrument Sans',sans-serif;transition:border-color .12s}
+    .vb-card:hover{border-color:#9FC1EC}
+    .vb-card.on{border:1.5px solid #0B62CE}
+    .vb-card-baixo{border-color:var(--warn-border,#F0DCC2)}
+    .vb-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+    .vb-card-nome{font-size:14px;font-weight:600;color:#101720;line-height:1.3}
+    .vb-card-badge{width:22px;height:22px;border-radius:7px;background:#0B62CE;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#FFF;flex-shrink:0}
+    .vb-card-sub{font-size:11px;color:#6B7686}
+    .vb-card-sub-baixo{color:var(--warn,#A6521A);font-weight:600}
+    .vb-card-preco{margin-top:auto;font-size:19px;font-weight:600;color:#101720;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+    .vb-livre-card{margin-top:auto;background:#FFF;border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:14px}
+    .vb-livre-tx{display:flex;flex-direction:column;gap:2px;flex:1}
+    .vb-livre-titulo{font-size:13px;font-weight:600;color:#101720}
+    .vb-livre-sub{font-size:12px;color:#4E5867}
+    .vb-livre-btn{font-size:13px;font-weight:600;color:#0B62CE;background:none;border:1px dashed #9FC1EC;border-radius:9px;padding:9px 14px;cursor:pointer;font-family:'Instrument Sans',sans-serif;white-space:nowrap}
+
+    .vb-carrinho-col{background:#FFF;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+    .vb-carrinho-hdr{padding:16px 18px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-shrink:0}
+    .vb-carrinho-hdr-tx{display:flex;flex-direction:column;gap:2px;flex:1}
+    .vb-carrinho-titulo{font-size:15px;font-weight:600;color:#101720}
+    .vb-carrinho-cont{font-size:12px;color:#6B7686}
+    .vb-limpar{font-size:12px;font-weight:600;color:#9C3A2E;cursor:pointer}
+    .vb-carrinho-lista{flex:1;overflow-y:auto;min-height:60px}
+    .vb-item{padding:12px 18px;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:12px}
+    .vb-item-tx{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+    .vb-item-nome{font-size:13px;font-weight:600;color:#101720;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .vb-item-sub{font-size:11px;color:#6B7686;font-variant-numeric:tabular-nums}
+    .vb-item-stepper{display:flex;align-items:center;gap:8px;flex-shrink:0}
+    .vb-step{width:30px;height:30px;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:#4E5867;background:#FFF;cursor:pointer;line-height:1;padding:0}
+    .vb-step:hover{background:var(--bg-app)}
+    .vb-step-qtd{font-size:14px;font-weight:600;color:#101720;width:20px;text-align:center;font-variant-numeric:tabular-nums;flex-shrink:0}
+    .vb-item-val{font-size:14px;font-weight:600;color:#101720;font-variant-numeric:tabular-nums;width:78px;text-align:right;flex-shrink:0}
+
+    .vb-rodape{margin-top:auto;border-top:1px solid var(--line);padding:14px 18px;display:flex;flex-direction:column;gap:12px;flex-shrink:0}
+    .vb-rodape-linha{display:flex;align-items:center;gap:10px}
+    .vb-rodape .cli-input-wrap input{height:38px}
+    .vb-desconto-link{font-size:12px;font-weight:600;color:#0B62CE;white-space:nowrap;cursor:pointer}
+    .vb-totais{display:flex;flex-direction:column;gap:6px}
+    .vb-totais-linha{display:flex;justify-content:space-between;font-size:13px;color:#101720}
+    .vb-totais-linha span:first-child{font-size:12px;color:#4E5867}
+    .vb-desc-neg{color:#9C3A2E}
+    .vb-total-box{background:#101720;border-radius:12px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between}
+    .vb-total-box span:first-child{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#8D99A9}
+    .vb-total-box span:last-child{font-size:27px;font-weight:600;color:#F2F6FB;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+    .vb-pgto-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+    .vb-pgto-btn{border:1px solid var(--line);background:#FFF;border-radius:10px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#4E5867;cursor:pointer;font-family:'Instrument Sans',sans-serif}
+    .vb-pgto-btn.on{border:1.5px solid #0B62CE;background:#F5F9FF;color:#0B62CE}
+    .vb-acts{display:flex;gap:8px}
+    .vb-btn-salvar{flex:1;text-align:center;font-size:14px;font-weight:600;color:#333C4A;background:#FFF;border:1px solid var(--line);border-radius:11px;padding:14px;cursor:pointer;font-family:'Instrument Sans',sans-serif}
+    .vb-btn-finalizar{flex:1.9;text-align:center;font-size:15px;font-weight:600;color:#FFF;background:#0B62CE;border:none;border-radius:11px;padding:15px;cursor:pointer;font-family:'Instrument Sans',sans-serif}
+    .vb-btn-finalizar:hover{background:#084C9F}
+    .vb-btn-finalizar:disabled{background:var(--line);color:#8D99A9;cursor:default}
+
+    @media(max-width:900px){
+      .vb-body{grid-template-columns:1fr}
+      .vb-carrinho-col{border-left:none;border-top:1px solid var(--line);max-height:55vh}
+      .vb-grade{grid-template-columns:repeat(2,1fr)}
+      .vb-topbar-titulo{display:none}
+      .vb-topbar-loja{display:none}
+    }
+
+    /* ── App de celular, Fase A (porte do FluxaSaas-/v2) — banner de instalar ── */
+    .pwa-install-banner{display:none;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:850;background:var(--c2);color:white;border-radius:var(--r);padding:12px 12px 12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3);align-items:center;gap:10px;transition:opacity .18s ease,transform .18s ease}
+    .pwa-install-banner.on{display:flex}
+    /* Rolagem perto do fim da página (native.js, _fluxaSincronizarBannerComScroll)
+       — o banner nunca deve competir com o que estiver lá embaixo (ex.: o botão
+       "Finalizar Vistoria"). Continua no layout (display:flex), só invisível e
+       sem clique, pra reaparecer com transição suave ao rolar pra cima de novo. */
+    .pwa-install-banner.on.pwa-banner-escondido-scroll{opacity:0;transform:translateY(12px);pointer-events:none}
+    .pwa-install-icon{font-size:22px;flex-shrink:0}
+    .pwa-install-txt{flex:1;font-size:12.5px;line-height:1.4;color:rgba(255,255,255,.92)}
+    .pwa-install-txt b{color:white}
+    .pwa-install-btn{flex-shrink:0;background:var(--c1);color:white;border:none;border-radius:8px;padding:9px 14px;font-size:12.5px;font-weight:700;font-family:'Instrument Sans',sans-serif;cursor:pointer;min-height:38px}
+    .pwa-install-btn:hover{filter:brightness(1.08)}
+    .pwa-install-close{flex-shrink:0;background:none;border:none;color:rgba(255,255,255,.5);font-size:15px;cursor:pointer;padding:8px;line-height:1;min-width:32px;min-height:32px}
+    .pwa-install-close:hover{color:white}
+    @media(min-width:681px){ .pwa-install-banner{left:auto;right:20px;bottom:20px;max-width:360px} }
+    @media(max-width:680px){ .pwa-install-banner{bottom:calc(72px + env(safe-area-inset-bottom))} }
+
+    /* ── App de celular, Fase B — bloqueio biométrico (WebAuthn) ── */
+    .biometric-lock-overlay{display:none;position:fixed;inset:0;z-index:9500;background:var(--c2);align-items:center;justify-content:center;padding:24px}
+    .biometric-lock-card{width:100%;max-width:340px;text-align:center;color:white}
+    .biometric-lock-icon{font-size:48px;margin-bottom:14px}
+    .biometric-lock-titulo{font-size:20px;font-weight:800}
+    .biometric-lock-sub{font-size:13px;color:rgba(255,255,255,.65);margin-top:6px;min-height:18px}
+    .biometric-lock-outro{display:block;width:100%;margin-top:14px;background:none;border:none;color:rgba(255,255,255,.55);font-size:12.5px;font-family:'Instrument Sans',sans-serif;cursor:pointer;padding:10px;text-decoration:underline}
+    .biometric-lock-outro:hover{color:white}
+    .nfe-hist-item:last-child{border-bottom:none}
+
+    /* ── Celular: usabilidade (só abaixo de 680px; computador não muda) ── */
+    @media(max-width:680px){
+      /* puxar a tela pra baixo no topo recarregava o app e apagava o que estava aberto */
+      html,body{overscroll-behavior-y:contain}
+      .hdr-logo.fx-troca{cursor:pointer;-webkit-tap-highlight-color:transparent}
+      .hdr-logo.fx-troca .hdr-sub{color:var(--c1);font-weight:700;letter-spacing:.2px;text-transform:none;font-size:12px}
+    }
+    .fx-opcoes{padding:2px 16px 8px;display:flex;flex-direction:column;gap:8px}
+    .fx-opcao{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;border:1.5px solid var(--line,#e5e7eb);border-radius:14px;background:#fff;text-align:left;cursor:pointer;font-family:'Instrument Sans',sans-serif}
+    .fx-opcao.on{border-color:var(--c1);background:var(--c1-light)}
+    .fx-opcao-bola{width:36px;height:36px;border-radius:50%;background:var(--c1);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0}
+    .fx-opcao-tx{display:flex;flex-direction:column;flex:1;min-width:0;font-size:15px;color:var(--c2)}
+    .fx-opcao-tx small{font-size:12px;color:var(--gray);margin-top:2px}
+    .fx-opcao-ok{color:var(--c1);font-weight:800;font-size:18px}
+
+    /* ══ Vistoria no celular, etapa 2 (28/10) — lista compacta + tela cheia por
+       equipamento. Tudo ≤680px; o desktop não é tocado. A tela cheia (#vx-tela)
+       só é aberta por JS no celular. ══ */
+    .vx-tela{display:none;position:fixed;inset:0;z-index:650;background:#fff;flex-direction:column}
+    .vx-tela.on{display:flex}
+    body.vx-aberto{overflow:hidden}
+    .vx-topo{display:flex;align-items:center;gap:10px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top));border-bottom:1px solid var(--line,#e5e7eb);background:#fff;flex-shrink:0}
+    .vx-voltar{min-height:44px;padding:0 14px;border:1.5px solid var(--gray-mid);border-radius:12px;background:#fff;font-weight:800;font-size:15px;color:var(--c2);font-family:'Instrument Sans',sans-serif;cursor:pointer;flex-shrink:0}
+    .vx-topo-tit{flex:1;min-width:0;display:flex;flex-direction:column}
+    .vx-topo-tit span{font-size:16px;font-weight:800;color:var(--c2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .vx-topo-tit small{font-size:11px;color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .vx-topo-st{font-size:11px;font-weight:800;padding:5px 9px;border-radius:50px;background:var(--gray-light);color:var(--gray);flex-shrink:0;white-space:nowrap}
+    .vx-topo-st.st-bom{background:var(--green-bg);color:var(--green)}
+    .vx-topo-st.st-atencao{background:var(--yellow-bg);color:var(--yellow)}
+    .vx-topo-st.st-critico{background:var(--red-bg);color:var(--red)}
+    .vx-corpo{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px 14px 24px}
+    .vx-corpo .vis-equip-block{border:none;border-radius:0;overflow:visible;background:transparent}
+    .vx-corpo .vis-equip-hdr{display:none}
+    .vx-corpo .vis-equip-body{display:block;padding:0;background:transparent}
+    .vx-corpo .vis-status-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+    .vx-corpo .vis-status-btn{min-height:58px!important;font-size:16px!important;padding:10px 6px!important;border-radius:14px}
+    .vx-corpo textarea{font-size:16px!important;min-height:90px}
+    .vx-corpo .vis-obs-chip{padding:8px 12px;font-size:13px}
+    .vx-corpo .vis-fotos-row{grid-template-columns:repeat(2,1fr);gap:10px}
+    .vx-corpo .vis-foto-slot img{height:120px}
+    .vx-corpo .tb{min-height:52px;font-size:15px!important;border-radius:12px}
+    .vx-rodape{flex-shrink:0;padding:10px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line,#e5e7eb);background:#fff;box-shadow:0 -6px 16px -10px rgba(16,28,48,.25)}
+    .vx-rodape-btns{display:flex;gap:10px}
+    .vx-rodape button{flex:1;min-height:54px;border-radius:14px;border:1.5px solid var(--gray-mid);background:#fff;font-size:16px;font-weight:800;color:var(--c2);font-family:'Instrument Sans',sans-serif;cursor:pointer}
+    .vx-rodape button.vx-prox{flex:1.4;background:var(--c1);border-color:var(--c1);color:#fff}
+    .vx-rodape button:disabled{opacity:.4}
+    .vx-auto{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--gray);margin-top:8px;justify-content:center}
+    .vx-auto input{width:18px;height:18px}
+
+    @media(max-width:680px){
+      /* barra fixa de progresso + filtros (substitui a barra de progresso antiga) */
+      #vis-progresso-mobile{display:none!important}
+      #vis-equip-card{padding:12px}
+      #vis-equip-card>.rd-card-title{display:none}
+      .vx-sticky{position:sticky;top:calc(56px + env(safe-area-inset-top));z-index:30;background:#fff;margin:-4px -2px 4px;padding:8px 2px 8px;border-bottom:1px solid var(--line,#e5e7eb)}
+      .vx-prog{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--c2);margin-bottom:6px}
+      .vx-resumo{font-size:12px;font-weight:700}
+      .vx-barra{height:6px;border-radius:3px;background:var(--gray-light);overflow:hidden}
+      .vx-barra i{display:block;height:100%;background:var(--c1);border-radius:3px;transition:width .2s}
+      .vx-filtros{display:flex;gap:8px;margin-top:8px;overflow-x:auto}
+      .vx-chip{flex-shrink:0;min-height:36px;padding:0 14px;border:1.5px solid var(--gray-mid);border-radius:50px;background:#fff;font-size:13px;font-weight:700;color:var(--c2);font-family:'Instrument Sans',sans-serif;cursor:pointer}
+      .vx-chip.on{background:var(--c2);border-color:var(--c2);color:#fff}
+      .vx-grupo{display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px;font-size:12px;font-weight:800;color:var(--c1);text-transform:uppercase;letter-spacing:.3px}
+      .vx-grupo small{font-size:12px;color:var(--gray);font-weight:700}
+      .vx-amb-obs{margin:0 0 8px;font-size:12px;color:var(--gray)}
+      .vx-amb-obs summary{cursor:pointer;padding:6px 0;font-weight:700;color:var(--c1)}
+      .vx-amb-obs textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1.5px dashed var(--c1);border-radius:10px;font-size:16px;font-family:'Instrument Sans',sans-serif;background:var(--c1-light);outline:none}
+      .vx-row{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 12px;margin-bottom:8px;border:1.5px solid var(--gray-mid);border-left-width:5px;border-radius:12px;background:#fff;text-align:left;font-family:'Instrument Sans',sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+      .vx-row:active{background:var(--gray-light)}
+      .vx-row.st-bom{border-color:var(--green);background:var(--green-bg)}
+      .vx-row.st-atencao{border-color:var(--yellow);background:var(--yellow-bg)}
+      .vx-row.st-critico{border-color:var(--red);background:var(--red-bg)}
+      /* forma além de cor, igual ao restante do app: círculo = bom, anel = atenção, triângulo = crítico */
+      .vx-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;background:var(--gray-mid)}
+      .vx-row.st-bom .vx-dot{background:var(--green)}
+      .vx-row.st-atencao .vx-dot{background:transparent;border:3px solid var(--yellow);box-sizing:border-box}
+      .vx-row.st-critico .vx-dot{background:var(--red);border-radius:2px;clip-path:polygon(50% 4%,4% 96%,96% 96%);width:14px;height:12px}
+      .vx-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+      .vx-tx b{font-size:15px;font-weight:700;color:var(--c2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .vx-tx small{font-size:12px;color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+      .vx-meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--gray);flex-shrink:0}
+      .vx-meta em{font-style:normal;font-weight:800}
+      .vx-row.st-bom .vx-meta em{color:var(--green)}
+      .vx-row.st-atencao .vx-meta em{color:var(--yellow)}
+      .vx-row.st-critico .vx-meta em{color:var(--red)}
+      .vx-chev{font-size:22px;color:var(--gray);flex-shrink:0;line-height:1}
+      .vx-vazio{padding:24px 8px;text-align:center;color:var(--gray);font-size:14px}
+      /* "Equipamentos do Local" (tipos + adicionar vários): recolhido por padrão em plano com equipamentos */
+      #vis-local-eq-card .rd-card-title{cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+      #vis-local-eq-card .rd-card-title::after{content:'▾';color:var(--gray);font-size:14px}
+      #vis-local-eq-card.vx-rec .rd-card-title::after{content:'＋ editar';font-size:12px;font-weight:700;color:var(--c1)}
+      #vis-local-eq-card.vx-rec>*:not(.rd-card-title){display:none}
+      #vis-local-eq-card.vx-rec{padding-bottom:12px}
+      /* check-in: faixa única em vez de cartão com título */
+      #vis-checkin-card{padding:10px 12px}
+      #vis-checkin-card .rd-card-title{display:none}
+      #vis-checkin-card .checkin-bar{margin-bottom:0;padding:8px 12px}
+      #vis-checkin-info{margin-top:4px!important}
+      /* lista "Minhas visitas do mês" mais enxuta */
+      .loc-page-header{padding:12px}
+      .loc-page-title-row{margin-bottom:8px}
+      .loc-page-header .novo-orc-sub{display:none}
+      .loc-mes-bar{flex-direction:column;align-items:stretch;gap:8px}
+      .loc-mes-nav{justify-content:space-between}
+      .loc-stats-row{flex-wrap:nowrap;gap:6px}
+      .loc-stat{flex:1;justify-content:center;padding:6px 6px;gap:5px}
+      .loc-stat-icon{font-size:14px}
+      /* técnico no celular já abre em Vistorias: o atalho "← Minhas OS" só ocupa espaço */
+      #vis-back-os{display:none!important}
+    }
+
+    @media(max-width:680px){
+      .vx-add{display:block;width:100%;min-height:54px;margin:12px 0 4px;border:2px dashed var(--c1);border-radius:12px;background:var(--c1-light);color:var(--c1);font-size:15px;font-weight:800;font-family:'Instrument Sans',sans-serif;cursor:pointer}
+      .vx-corpo .vis-eq-edit input{font-size:16px!important;min-height:46px}
+    }
+
+    /* ══ Celular: limpeza e toque (28/10) — só ≤680px ══ */
+    @media(max-width:680px){
+      /* números de "pendente" nos menus (186 orçamentos, 84 a receber…) viravam ruído permanente */
+      .sbadge{display:none!important}
+      /* alvos de toque: o recomendado é ~44 px; vários botões tinham 27–36 px */
+      .rd-btn{min-height:44px}
+      .rd-btn.rd-btn-sm,.rd-btn-sm{min-height:40px}
+      .rd-chip{min-height:40px;display:inline-flex;align-items:center}
+      .tb{min-height:40px}
+      .btn-voltar,.snb,.mob-nb{min-height:44px}
+      .btn-voltar{padding:8px 12px}
+      .rd-field-box:not(textarea){min-height:44px;font-size:16px}
+      /* Agendamentos: chips + "Novo" estouravam a largura e criavam rolagem lateral */
+      #page-agendamentos .novo-orc-topbar{flex-wrap:wrap}
+      #page-agendamentos .novo-orc-topbar>div{flex-wrap:wrap;max-width:100%}
+      #page-agendamentos .rd-btn{max-width:100%;white-space:normal}
+      /* Agendamentos: a linha do calendário (‹ mês › + técnico + Reorganizar) passava da borda */
+      .cal-nav{flex-wrap:wrap;gap:8px;row-gap:8px}
+      .cal-nav select{margin-left:0!important;flex:1 1 140px;min-width:0}
+      .cal-nav .rd-btn{flex:0 0 auto}
+      .cal-nav button:not(.rd-btn){min-width:44px;min-height:44px}
+      .ins-period button,.of-tab,.ag-tab{min-height:36px}
+      /* KPIs do Hoje: rótulo em 2 linhas desalinhava o número */
+      .ins-kpis .rd-card-lbl,.ins-kpis .rd-kpi-lbl{min-height:2.4em}
+    }
+
+    /* Partes desligadas em config.js > recursosOcultos */
+    html.sem-balcao [onclick*="abrirVendaBalcao"], html.sem-balcao [onclick*="'venda-balcao'"],
+    html.sem-despesas [onclick*="'despesas'"], html.sem-despesas #ins-desp-vazia-card,
+    html.sem-fornecedores [onclick*="abrirFornecModal"],
+    html.sem-ordens-compra [onclick*="abrirOCListModal"],
+    html.sem-piscinas [data-recurso="piscinas"], html.sem-piscinas [onclick*="PiscinaCriar"],
+    html.sem-nota-fiscal [data-recurso="nota-fiscal"], html.sem-nota-fiscal [onclick*="abrirModalNFe"] { display:none !important; }
