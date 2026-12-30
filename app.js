@@ -21106,7 +21106,7 @@ async function confirmarAssinaturaOficina(reparoId, tipo){
 // Configurações > Empresa > Recibo da oficina (CFG.of_*).
 function _ofPrazo(v, padrao){ const n=parseInt(v); return n>0?n:padrao; }
 function _ofDias(n){ return n+' dia'+(n!==1?'s':''); }
-const OFICINA_COR_IMPRESSO='#0a4656'; // azul petróleo dos impressos (escolha da Elis)
+const OFICINA_COR_IMPRESSO='#0d2c63'; // azul escuro dos impressos (escolha da Elis)
 function _ofReciboHtml(o){
   const num=o.numero?'OF-'+String(o.numero).padStart(5,'0'):'(número em emissão)';
   const cli=lsCliLer().find(c=>c.id===o.cliente_id)||{};
