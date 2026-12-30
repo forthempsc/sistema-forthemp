@@ -21106,6 +21106,7 @@ async function confirmarAssinaturaOficina(reparoId, tipo){
 // Configurações > Empresa > Recibo da oficina (CFG.of_*).
 function _ofPrazo(v, padrao){ const n=parseInt(v); return n>0?n:padrao; }
 function _ofDias(n){ return n+' dia'+(n!==1?'s':''); }
+const OFICINA_COR_IMPRESSO='#0a4656'; // azul petróleo dos impressos (escolha da Elis)
 function _ofReciboHtml(o){
   const num=o.numero?'OF-'+String(o.numero).padStart(5,'0'):'(número em emissão)';
   const cli=lsCliLer().find(c=>c.id===o.cliente_id)||{};
@@ -21143,11 +21144,11 @@ function _ofReciboHtml(o){
   @page{size:A4;margin:8mm} *{box-sizing:border-box} body{margin:0;font-family:'Instrument Sans',Arial,sans-serif;color:#1f2023;font-size:12.5px;line-height:1.42;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .via{padding:1mm 4mm 3mm;break-inside:avoid;max-width:194mm;margin:0 auto;min-height:134mm;display:flex;flex-direction:column}
   .via+.via{border-top:1px dashed #8a93a0;padding-top:5mm}
-  header{display:flex;align-items:center;gap:10px;border-bottom:2px solid ${esc(CFG.cor||'#3068e8')};padding-bottom:6px}
+  header{display:flex;align-items:center;gap:10px;border-bottom:2px solid ${OFICINA_COR_IMPRESSO};padding-bottom:6px}
   header img{height:42px;width:42px;object-fit:contain} .emp{flex:1;display:flex;flex-direction:column} .emp b{font-size:16px} .emp span,.num span{color:#5b6470;font-size:11.5px}
-  .num{text-align:right;display:flex;flex-direction:column} .num b{font-size:16px;color:${esc(CFG.cor||'#3068e8')}}
+  .num{text-align:right;display:flex;flex-direction:column} .num b{font-size:16px;color:${OFICINA_COR_IMPRESSO}}
   h1{font-size:16px;margin:8px 0 5px} .g{display:grid;grid-template-columns:1fr 1fr;gap:0 18px} .l{display:flex;gap:8px;padding:2.5px 0} .l span{color:#5b6470;min-width:74px} .l b{flex:1;font-weight:600}
-  .t{margin:6px 0 0} .st{margin:8px 0 0} .cond{margin-top:14px;font-size:8pt;line-height:1.4;color:#3d444d} .cond h2{font-size:8pt;margin:0 0 3px;color:${esc(CFG.cor||'#3068e8')}} dl{margin:0;display:grid;grid-template-columns:38mm 1fr} dt,dd{margin:0;padding:1.5px 0} dt{font-weight:600;color:#1f2023} .dec{margin:12px 0 0;font-weight:600}
+  .t{margin:6px 0 0} .st{margin:8px 0 0} .cond{margin-top:14px;font-size:8pt;line-height:1.4;color:#3d444d} .cond h2{font-size:8pt;margin:0 0 3px;color:${OFICINA_COR_IMPRESSO}} dl{margin:0;display:grid;grid-template-columns:38mm 1fr} dt,dd{margin:0;padding:1.5px 0} dt{font-weight:600;color:#1f2023} .dec{margin:12px 0 0;font-weight:600}
   .ass{display:flex;gap:30px;margin-top:auto;padding-top:14px} .ass div{flex:1;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;min-height:40px} .ass img{max-height:36px;max-width:100%;object-fit:contain;margin:0 auto} .ass span{border-top:1px solid #1f2023;padding-top:3px;color:#5b6470;font-size:11.5px}
   </style></head><body>${via('Via do cliente')}${via('Via da loja')}<script>window.onload=()=>{window.print();}<\/script></body></html>`;
 }
